@@ -245,7 +245,9 @@ export function buildVotingDivisionReport(
       const sumFromVotes = freeVotes + paidVotes;
       const aggregatedTotal = aggregatedTotalByPair.get(key);
       const totalValidVotes =
-        sumFromVotes > 0 ? sumFromVotes : (aggregatedTotal ?? 0);
+        aggregatedTotal !== undefined
+          ? Math.max(sumFromVotes, aggregatedTotal)
+          : sumFromVotes;
 
       catFree += freeVotes;
       catPaid += paidVotes;

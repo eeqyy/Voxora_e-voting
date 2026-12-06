@@ -35,6 +35,38 @@ const exportQuerySchema = z.object({
   format: z.enum(['pdf', 'xlsx']),
 });
 
+const EXPORT_PAGE_SIZE = 1000;
+const MAX_EXPORT_PAGES = 500;
+
+interface PostgresErrorLike {
+  code?: string;
+  message?: string;
+  details?: string;
+}
+
+async function fetchAllByRange<T>(
+  fetchPage: (
+    from: number,
+    to: number
+  ) => PromiseLike<{ data: T[] | null; error: PostgresErrorLike | null }>
+): Promise<{ data: T[]; error: PostgresErrorLike | null }> {
+  const rows: T[] = [];
+  for (let page = 0; page < MAX_EXPORT_PAGES; page++) {
+    const from = page * EXPORT_PAGE_SIZE;
+    const to = from + EXPORT_PAGE_SIZE - 1;
+    const { data, error } = await fetchPage(from, to);
+    if (error) {
+      return { data: [], error };
+    }
+    const batch = data ?? [];
+    rows.push(...batch);
+    if (batch.length < EXPORT_PAGE_SIZE) {
+      break;
+    }
+  }
+  return { data: rows, error: null };
+}
+
 function sanitizeFilenameSegment(raw: string): string {
   const cleaned = raw
     .toLowerCase()
@@ -107,10 +139,14 @@ export async function GET(request: Request) {
         .eq('event_id', event.id)
         .order('division', { ascending: true })
         .order('display_number', { ascending: true }),
-      adminSupabase
-        .from('jury_scores')
-        .select('*')
-        .eq('event_id', event.id),
+      fetchAllByRange<JuryScore>((from, to) =>
+        adminSupabase
+          .from('jury_scores')
+          .select('*')
+          .eq('event_id', event.id)
+          .order('id', { ascending: true })
+          .range(from, to)
+      ),
       adminSupabase
         .from('contingent_penalties')
         .select('*')
@@ -127,7 +163,7 @@ export async function GET(request: Request) {
       event,
       categories: (catRes.data ?? []) as JuryCategory[],
       contingents: (contingentRes.data ?? []) as Contingent[],
-      scores: (scoreRes.data ?? []) as JuryScore[],
+      scores: scoreRes.data,
       penalties: (penaltyRes.data ?? []) as ContingentPenalty[],
       generatedAt,
       generatedBy: admin.displayName,
@@ -151,15 +187,24 @@ export async function GET(request: Request) {
           .select('*')
           .eq('event_id', event.id)
           .order('sort_order', { ascending: true }),
-        adminSupabase
-          .from('votes')
-          .select('*')
-          .eq('event_id', event.id),
-        adminSupabase
-          .from('transactions')
-          .select('*')
-          .eq('event_id', event.id)
-          .order('created_at', { ascending: false }),
+        fetchAllByRange<Vote>((from, to) =>
+          adminSupabase
+            .from('votes')
+            .select('*')
+            .eq('event_id', event.id)
+            .order('created_at', { ascending: true })
+            .order('id', { ascending: true })
+            .range(from, to)
+        ),
+        fetchAllByRange<Transaction>((from, to) =>
+          adminSupabase
+            .from('transactions')
+            .select('*')
+            .eq('event_id', event.id)
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
+            .range(from, to)
+        ),
       ]);
 
     if (contingentRes.error) return mapPostgresError(contingentRes.error);
@@ -187,9 +232,9 @@ export async function GET(request: Request) {
       event,
       contingents: (contingentRes.data ?? []) as Contingent[],
       voteCategories,
-      votes: (votesRes.data ?? []) as Vote[],
+      votes: votesRes.data,
       voteTotals,
-      transactions: (transactionsRes.data ?? []) as Transaction[],
+      transactions: transactionsRes.data,
       generatedAt,
       generatedBy: admin.displayName,
     };

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import ExcelJS from 'exceljs';
 
 const { mockRequireAdminUser, mockCreateAdminSupabase } = vi.hoisted(() => ({
   mockRequireAdminUser: vi.fn(),
@@ -210,7 +211,11 @@ describe('Admin Audit & Export API Routes', () => {
           if (table === 'jury_scores') {
             return {
               select: vi.fn().mockReturnValue({
-                eq: vi.fn().mockResolvedValue({ data: [], error: null }),
+                eq: vi.fn().mockReturnValue({
+                  order: vi.fn().mockReturnValue({
+                    range: vi.fn().mockResolvedValue({ data: [], error: null }),
+                  }),
+                }),
               }),
             };
           }
@@ -289,7 +294,13 @@ describe('Admin Audit & Export API Routes', () => {
           if (table === 'votes') {
             return {
               select: vi.fn().mockReturnValue({
-                eq: vi.fn().mockResolvedValue({ data: [], error: null }),
+                eq: vi.fn().mockReturnValue({
+                  order: vi.fn().mockReturnValue({
+                    order: vi.fn().mockReturnValue({
+                      range: vi.fn().mockResolvedValue({ data: [], error: null }),
+                    }),
+                  }),
+                }),
               }),
             };
           }
@@ -304,7 +315,11 @@ describe('Admin Audit & Export API Routes', () => {
             return {
               select: vi.fn().mockReturnValue({
                 eq: vi.fn().mockReturnValue({
-                  order: vi.fn().mockResolvedValue({ data: [], error: null }),
+                  order: vi.fn().mockReturnValue({
+                    order: vi.fn().mockReturnValue({
+                      range: vi.fn().mockResolvedValue({ data: [], error: null }),
+                    }),
+                  }),
                 }),
               }),
             };
@@ -332,6 +347,193 @@ describe('Admin Audit & Export API Routes', () => {
       const buf = Buffer.from(await res.arrayBuffer());
       expect(buf.subarray(0, 2).toString('utf8')).toBe('PK');
       expect(mockAuditInsert).toHaveBeenCalledTimes(1);
+    });
+
+    it('paginates votes across multiple 1,000-row pages via .range() without truncation', async () => {
+      mockRequireAdminUser.mockResolvedValue(ADMIN_USER);
+      const mockAuditInsert = vi.fn().mockResolvedValue({ error: null });
+
+      const CONT_ID = '30000000-0000-4000-8000-000000000001';
+      const VOTE_CAT_ID = '40000000-0000-4000-8000-000000000001';
+
+      const firstPageVotes = Array.from({ length: 1000 }, (_, idx) => ({
+        id: `vote-free-${idx}`,
+        event_id: EVENT_ID,
+        vote_category_id: VOTE_CAT_ID,
+        contingent_id: CONT_ID,
+        user_id: `user-${idx}`,
+        transaction_id: null,
+        source: 'free_google',
+        vote_weight: 1,
+        ip_address: null,
+        device_fingerprint: null,
+        created_at: '2026-12-10T09:00:00Z',
+      }));
+
+      const secondPageVotes = Array.from({ length: 250 }, (_, idx) => ({
+        id: `vote-paid-${idx}`,
+        event_id: EVENT_ID,
+        vote_category_id: VOTE_CAT_ID,
+        contingent_id: CONT_ID,
+        user_id: null,
+        transaction_id: `tx-${idx}`,
+        source: 'paid_qris',
+        vote_weight: 2,
+        ip_address: null,
+        device_fingerprint: null,
+        created_at: '2026-12-10T10:00:00Z',
+      }));
+
+      const mockVotesRange = vi.fn(async (from: number, to: number) => {
+        if (from === 0 && to === 999) {
+          return { data: firstPageVotes, error: null };
+        }
+        if (from === 1000 && to === 1999) {
+          return { data: secondPageVotes, error: null };
+        }
+        return { data: [], error: null };
+      });
+
+      mockCreateAdminSupabase.mockReturnValue({
+        from: vi.fn((table: string) => {
+          if (table === 'events') {
+            return {
+              select: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  maybeSingle: vi.fn().mockResolvedValue({
+                    data: SAMPLE_EVENT,
+                    error: null,
+                  }),
+                }),
+              }),
+            };
+          }
+          if (table === 'contingents') {
+            return {
+              select: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  order: vi.fn().mockReturnValue({
+                    order: vi.fn().mockResolvedValue({
+                      data: [
+                        {
+                          id: CONT_ID,
+                          event_id: EVENT_ID,
+                          division: 'SMP',
+                          display_number: 1,
+                          school_name: 'SMPN 1 Bandung',
+                          team_name: 'Rajawali',
+                          origin_city: 'Bandung',
+                          photo_url: null,
+                        },
+                      ],
+                      error: null,
+                    }),
+                  }),
+                }),
+              }),
+            };
+          }
+          if (table === 'vote_categories') {
+            return {
+              select: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  order: vi.fn().mockResolvedValue({
+                    data: [
+                      {
+                        id: VOTE_CAT_ID,
+                        event_id: EVENT_ID,
+                        division: 'SMP',
+                        name: 'Pasukan Terfavorit SMP',
+                        sort_order: 1,
+                      },
+                    ],
+                    error: null,
+                  }),
+                }),
+              }),
+            };
+          }
+          if (table === 'votes') {
+            return {
+              select: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  order: vi.fn().mockReturnValue({
+                    order: vi.fn().mockReturnValue({
+                      range: mockVotesRange,
+                    }),
+                  }),
+                }),
+              }),
+            };
+          }
+          if (table === 'contingent_vote_totals') {
+            return {
+              select: vi.fn().mockReturnValue({
+                in: vi.fn().mockResolvedValue({
+                  data: [
+                    {
+                      contingent_id: CONT_ID,
+                      vote_category_id: VOTE_CAT_ID,
+                      total_votes: 1500,
+                      updated_at: '2026-12-10T10:00:00Z',
+                    },
+                  ],
+                  error: null,
+                }),
+              }),
+            };
+          }
+          if (table === 'transactions') {
+            return {
+              select: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  order: vi.fn().mockReturnValue({
+                    order: vi.fn().mockReturnValue({
+                      range: vi.fn().mockResolvedValue({ data: [], error: null }),
+                    }),
+                  }),
+                }),
+              }),
+            };
+          }
+          if (table === 'audit_logs') {
+            return { insert: mockAuditInsert };
+          }
+          return {};
+        }),
+      });
+
+      const res = await getExport(
+        new NextRequest(
+          `http://localhost:3000/api/admin/export?eventId=${EVENT_ID}&scope=voting&format=xlsx`
+        )
+      );
+
+      expect(res.status).toBe(200);
+      expect(mockVotesRange).toHaveBeenCalledTimes(2);
+      expect(mockVotesRange).toHaveBeenNthCalledWith(1, 0, 999);
+      expect(mockVotesRange).toHaveBeenNthCalledWith(2, 1000, 1999);
+
+      const workbook = new ExcelJS.Workbook();
+      const arrayBuffer = await res.arrayBuffer();
+      await workbook.xlsx.load(arrayBuffer);
+
+      const smpSheet = workbook.getWorksheet('Rekap Voting SMP');
+      expect(smpSheet).toBeDefined();
+
+      const cellNumbers: number[] = [];
+      smpSheet!.eachRow((row) => {
+        row.eachCell((cell) => {
+          if (typeof cell.value === 'number') {
+            cellNumbers.push(cell.value);
+          }
+        });
+      });
+
+      // 1,000 free_google votes + 500 paid_qris votes (250 * weight 2) = 1,500 total valid votes
+      expect(cellNumbers).toContain(1000);
+      expect(cellNumbers).toContain(500);
+      expect(cellNumbers).toContain(1500);
     });
   });
 });
