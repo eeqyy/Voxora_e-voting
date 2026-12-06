@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { DigitalReceiptModal } from '@/components/voting/DigitalReceiptModal';
 import { PublicVotingClient } from '@/components/voting/PublicVotingClient';
 import { StageLeaderboardClient } from '@/components/leaderboard/StageLeaderboardClient';
+import { VoteBottomSheet } from '@/components/voting/VoteBottomSheet';
 import type { PublicLeaderboardPayload } from '@/lib/public-event-data';
 
 const mockChannelOn = vi.fn();
@@ -342,5 +344,138 @@ describe('Task 7: PublicVotingClient & StageLeaderboardClient', () => {
     // Existing standings must remain rendered
     expect(screen.getByText('SMPN 5 Cimahi')).toBeTruthy();
     expect(screen.getByText('245')).toBeTruthy();
+  });
+
+  it('clears previously loaded server receipts when user becomes null after sign-out', async () => {
+    const payload = buildPayload({ isFrozen: false });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        votes: [
+          {
+            id: 'vote-1',
+            eventId: payload.event.id,
+            voteCategoryId: 'cat-smp-fav',
+            contingentId: 'cont-smp-1',
+            transactionId: null,
+            source: 'free_google',
+            voteWeight: 1,
+            createdAt: '2026-12-06T10:00:00.000Z',
+          },
+        ],
+        transactions: [
+          {
+            orderId: 'QRIS-LOGGED-IN-1',
+            eventId: payload.event.id,
+            voteCategoryId: 'cat-smp-fav',
+            contingentId: 'cont-smp-1',
+            voteQuantity: 5,
+            amount: 10000,
+            status: 'PAID',
+            paidAt: '2026-12-06T10:05:00.000Z',
+            expiresAt: '2026-12-06T10:20:00.000Z',
+            createdAt: '2026-12-06T10:04:00.000Z',
+          },
+        ],
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const onClose = vi.fn();
+    const onLogin = vi.fn();
+    const { rerender } = render(
+      <DigitalReceiptModal
+        isOpen={true}
+        onClose={onClose}
+        eventId={payload.event.id}
+        eventName={payload.event.name}
+        user={{ id: 'user-1', email: 'pemilih@example.com', fullName: 'Pemilih' }}
+        categories={payload.voteCategories}
+        contingents={payload.contingents}
+        localPaidReceipts={[]}
+        onLoginWithGoogle={onLogin}
+      />
+    );
+
+    expect(await screen.findByText(/QRIS-LOGGED-IN-1/i)).toBeTruthy();
+    expect(screen.getByText(/Suara Terverifikasi/i)).toBeTruthy();
+
+    // User signs out -> user becomes null while modal closes then reopens
+    rerender(
+      <DigitalReceiptModal
+        isOpen={false}
+        onClose={onClose}
+        eventId={payload.event.id}
+        eventName={payload.event.name}
+        user={null}
+        categories={payload.voteCategories}
+        contingents={payload.contingents}
+        localPaidReceipts={[]}
+        onLoginWithGoogle={onLogin}
+      />
+    );
+    rerender(
+      <DigitalReceiptModal
+        isOpen={true}
+        onClose={onClose}
+        eventId={payload.event.id}
+        eventName={payload.event.name}
+        user={null}
+        categories={payload.voteCategories}
+        contingents={payload.contingents}
+        localPaidReceipts={[]}
+        onLoginWithGoogle={onLogin}
+      />
+    );
+
+    expect(screen.queryByText(/QRIS-LOGGED-IN-1/i)).toBeNull();
+    expect(screen.queryByText(/Suara Terverifikasi/i)).toBeNull();
+    expect(screen.getByText(/Belum ada suara yang tercatat/i)).toBeTruthy();
+  });
+
+  it('shows inline validation error and does not call fetch when submitting invalid custom QRIS quantities', async () => {
+    const payload = buildPayload({ isFrozen: false });
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <VoteBottomSheet
+        isOpen={true}
+        onClose={vi.fn()}
+        event={payload.event}
+        category={payload.voteCategories[0]}
+        contingent={payload.contingents[0]}
+        user={null}
+        hasUsedFreeVoteInCategory={false}
+        isVotingOpen={true}
+        votingStatusMessage={null}
+        onLoginWithGoogle={vi.fn()}
+        onVoteSuccess={vi.fn()}
+        onOpenReceipt={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^Dukungan QRIS$/i }));
+
+    const qtyInput = screen.getByLabelText(/Jumlah Kustom/i) as HTMLInputElement;
+
+    // Out-of-range value "150"
+    fireEvent.change(qtyInput, { target: { value: '150' } });
+    fireEvent.click(screen.getByRole('button', { name: /Buat Kode QRIS/i }));
+
+    expect(
+      screen.getByText(/Jumlah suara harus berupa angka bulat antara 1 hingga 100/i)
+    ).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Empty value ""
+    fireEvent.change(qtyInput, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /Buat Kode QRIS/i }));
+
+    expect(
+      screen.getByText(/Jumlah suara harus berupa angka bulat antara 1 hingga 100/i)
+    ).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

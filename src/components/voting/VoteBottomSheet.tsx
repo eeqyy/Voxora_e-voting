@@ -62,6 +62,18 @@ export interface VoteBottomSheetProps {
 
 const QUICK_QUANTITIES = [1, 5, 10, 25] as const;
 
+function parseStrictVoteQuantity(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return null;
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 100) {
+    return null;
+  }
+  return parsed;
+}
+
 export function VoteBottomSheet({
   isOpen,
   onClose,
@@ -81,7 +93,6 @@ export function VoteBottomSheet({
   const [freeSuccess, setFreeSuccess] = useState(false);
   const [freeError, setFreeError] = useState<string | null>(null);
 
-  const [voteQuantity, setVoteQuantity] = useState<number>(1);
   const [quantityInput, setQuantityInput] = useState<string>('1');
   const [voterName, setVoterName] = useState<string>('');
   const [supportMessage, setSupportMessage] = useState<string>('');
@@ -102,7 +113,6 @@ export function VoteBottomSheet({
     setQrisSubmitting(false);
     setQrisOrder(null);
     setNotifiedPaidOrderId(null);
-    setVoteQuantity(1);
     setQuantityInput('1');
     setMode(event.freeVoteEnabled ? 'free' : 'qris');
   }, [isOpen, contingent?.id, category?.id, event.freeVoteEnabled]);
@@ -185,25 +195,18 @@ export function VoteBottomSheet({
     paidVoteEnabled: event.paidVoteEnabled,
   });
 
-  const totalPreviewRupiah = voteQuantity * event.votePrice;
+  const previewQty = parseStrictVoteQuantity(quantityInput);
+  const totalPreviewRupiah =
+    previewQty !== null ? previewQty * event.votePrice : null;
 
   function selectQuickQuantity(qty: number) {
-    setVoteQuantity(qty);
     setQuantityInput(String(qty));
     setQrisError(null);
   }
 
   function handleCustomQuantityChange(rawValue: string) {
     setQuantityInput(rawValue);
-    const digitsOnly = rawValue.replace(/\D/g, '');
-    if (!digitsOnly) {
-      return;
-    }
-    const parsed = Number.parseInt(digitsOnly, 10);
-    if (!Number.isNaN(parsed)) {
-      const clamped = Math.min(100, Math.max(1, parsed));
-      setVoteQuantity(clamped);
-    }
+    setQrisError(null);
   }
 
   async function handleFreeVoteSubmit() {
@@ -247,14 +250,9 @@ export function VoteBottomSheet({
     e.preventDefault();
     if (!category || !contingent || qrisSubmitting) return;
 
-    const parsedQty = Number.parseInt(quantityInput, 10);
-    const safeQty =
-      Number.isNaN(parsedQty) || parsedQty < 1 || parsedQty > 100
-        ? voteQuantity
-        : parsedQty;
-
-    if (safeQty < 1 || safeQty > 100) {
-      setQrisError('Jumlah suara harus antara 1 hingga 100.');
+    const safeQty = parseStrictVoteQuantity(quantityInput);
+    if (safeQty === null) {
+      setQrisError('Jumlah suara harus berupa angka bulat antara 1 hingga 100.');
       return;
     }
 
@@ -619,7 +617,7 @@ export function VoteBottomSheet({
                         : 'Waktu voting sudah berakhir.'}
                 </div>
               ) : (
-                <form onSubmit={handleCreateQrisSubmit} className="space-y-4">
+                <form onSubmit={handleCreateQrisSubmit} noValidate className="space-y-4">
                   <div>
                     <p className="text-sm font-medium text-ink">
                       Pilih Jumlah Suara ({formatRupiah(event.votePrice)} / suara)
@@ -631,7 +629,7 @@ export function VoteBottomSheet({
                           type="button"
                           onClick={() => selectQuickQuantity(qty)}
                           className={`figure min-h-[44px] border-2 border-ink px-2 py-2 text-sm font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px ${
-                            voteQuantity === qty
+                            previewQty === qty
                               ? 'bg-accent text-accent-ink'
                               : 'bg-paper-2 text-ink hover:bg-paper-3'
                           }`}
@@ -702,7 +700,9 @@ export function VoteBottomSheet({
                       Total Pembayaran
                     </span>
                     <span className="figure text-lg font-medium text-ink">
-                      {formatRupiah(totalPreviewRupiah)}
+                      {totalPreviewRupiah !== null
+                        ? formatRupiah(totalPreviewRupiah)
+                        : 'Jumlah tidak valid'}
                     </span>
                   </div>
 

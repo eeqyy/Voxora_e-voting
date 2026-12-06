@@ -88,7 +88,15 @@ export function DigitalReceiptModal({
   const [reloadNonce, setReloadNonce] = useState(0);
 
   useEffect(() => {
-    if (!isOpen || !user) {
+    if (!user) {
+      setServerVotes([]);
+      setServerTransactions([]);
+      setErrorMsg(null);
+      setLoading(false);
+      return;
+    }
+
+    if (!isOpen) {
       return;
     }
 
