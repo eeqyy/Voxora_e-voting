@@ -2,91 +2,76 @@
  * nav: sticky division/category shell · signature: cast concrete vote/score plate · states: open, frozen, closed, conflict, reconnecting · formwork: cast + night-pour
  * axes: mid/display-condensed/warm · posture: restrained · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P5 H5 E4 S5 R5 V5 · weakest: E, kept motion strictly tactile on 120ms press */
-@import "./tokens.css";
-@import "./base.css";
 @import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css" layer(base);
 
-:root {
-  --font-display: var(--font-oswald), "Oswald", ui-sans-serif, sans-serif;
-  --font-body: var(--font-archivo), "Archivo", ui-sans-serif, sans-serif;
-  --font-outlier: var(--font-archivo-narrow), "Archivo Narrow", ui-sans-serif, sans-serif;
+@layer base {
+  [data-surface="night-pour"] {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  h1, h2, h3 {
+    font-weight: 700;
+    text-transform: uppercase;
+  }
 }
 
-[data-surface="night-pour"] {
-  color-scheme: dark;
-  --color-paper: oklch(27% 0.006 270);
-  --color-paper-2: oklch(23% 0.006 270);
-  --color-paper-3: oklch(20% 0.006 270);
-  --color-plate: oklch(32% 0.006 270);
-  --color-plate-ink: oklch(95% 0.006 80);
-  --color-ink: oklch(95% 0.006 80);
-  --color-ink-2: oklch(86% 0.006 80);
-  --color-muted: oklch(72% 0.008 80);
-  --color-rule: oklch(38% 0.008 270);
-  --color-accent: oklch(70% 0.21 40);
-  --color-accent-ink: oklch(18% 0.005 270);
-  --color-accent-deep: oklch(52% 0.18 40);
-  --color-focus: oklch(78% 0.18 40);
-  --shadow-card: 6px 6px 0 oklch(12% 0.005 270);
-  background: var(--color-paper);
-  color: var(--color-ink);
-}
+@layer components {
+  .figure {
+    font-family: var(--font-outlier);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
 
-h1, h2, h3 {
-  font-weight: 700;
-  text-transform: uppercase;
-}
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    border-radius: 0;
+    padding: var(--space-sm) var(--space-xl);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
 
-.figure {
-  font-family: var(--font-outlier);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
+  .btn--primary {
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+    border: 2px solid var(--color-ink);
+    box-shadow: 0 3px 0 var(--color-accent-deep);
+    transition: translate var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+  }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-xs);
-  border-radius: 0;
-  padding: var(--space-sm) var(--space-xl);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--text-sm);
-  line-height: 1.4;
-  text-transform: uppercase;
-  cursor: pointer;
-}
+  .btn--primary:active:not(:disabled) {
+    translate: 0 3px;
+    box-shadow: 0 0 0 var(--color-accent-deep);
+  }
 
-.btn--primary {
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
-  border: 2px solid var(--color-ink);
-  box-shadow: 0 3px 0 var(--color-accent-deep);
-  transition: translate var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
-}
+  .btn--secondary {
+    background: var(--color-paper-2);
+    color: var(--color-ink);
+    border: 2px solid var(--color-ink);
+    box-shadow: inset 0 2px 3px color-mix(in oklab, var(--color-ink) 30%, transparent);
+  }
 
-.btn--primary:active:not(:disabled) {
-  translate: 0 3px;
-  box-shadow: 0 0 0 var(--color-accent-deep);
-}
+  .card {
+    background: var(--color-plate);
+    color: var(--color-ink);
+    border: var(--rule-bar) solid var(--color-ink);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
 
-.btn--secondary {
-  background: var(--color-paper-2);
-  color: var(--color-ink);
-  border: 2px solid var(--color-ink);
-  box-shadow: inset 0 2px 3px color-mix(in oklab, var(--color-ink) 30%, transparent);
-}
-
-.card {
-  background: var(--color-plate);
-  border: var(--rule-bar) solid var(--color-ink);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-}
-
-.band--cast {
-  position: relative;
-  isolation: isolate;
-  background: var(--color-paper-2);
+  .band--cast {
+    position: relative;
+    isolation: isolate;
+    background: var(--color-paper-2);
+    color: var(--color-ink);
+  }
 }

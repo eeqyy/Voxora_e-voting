@@ -72,4 +72,4 @@ The spacing scale (`--space-3xs`..`--space-4xl`), type scale (`--text-xs`..`--te
   Grain texture is screened over the dark surface; Freeze Mode masks podium numbers, bar graphs, and replaces the bottom ticker with neutral static copy; Realtime disconnect displays a non-destructive reconnecting corner banner while preserving last known standings.
 
 ## Exports
-`src/app/tokens.css`, `src/app/base.css`, and `src/app/globals.css` (Tailwind v4 `@import` setup + `Oswald`, `Archivo`, `Archivo Narrow` Google Fonts wiring in `src/app/layout.tsx`).
+`src/app/tokens.css` (Tailwind v4 `@theme static` design utilities + `:root` scale + `[data-surface="night-pour"]` overrides), `src/app/base.css` (imported as `layer(base)`), and `src/app/globals.css` (`@import "tailwindcss";` + `@import "./tokens.css";` + `@import "./base.css" layer(base);`, paired with `Oswald`, `Archivo`, `Archivo Narrow` Google Fonts in `src/app/layout.tsx`).
