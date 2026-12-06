@@ -125,7 +125,8 @@ export function JurySlotForm({
   const [notesInput, setNotesInput] = useState<string>('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [hasLocalDraft, setHasLocalDraft] = useState(false);
-  const [draftVersion, setDraftVersion] = useState(0);
+  const [draftBaseUpdatedAt, setDraftBaseUpdatedAt] = useState<string | null>(null);
+  const [resetCounter, setResetCounter] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
@@ -215,6 +216,7 @@ export function JurySlotForm({
       setScoreInputs(hydratedScores);
       setNotesInput(existingDraft.notes);
       setHasLocalDraft(true);
+      setDraftBaseUpdatedAt(existingDraft.baseUpdatedAt ?? null);
       return;
     }
 
@@ -226,12 +228,13 @@ export function JurySlotForm({
     setScoreInputs(serverScores);
     setNotesInput(activeSlotStatus?.notes ?? '');
     setHasLocalDraft(false);
+    setDraftBaseUpdatedAt(activeSlotStatus?.updatedAt ?? null);
   }, [
     activeContingent,
     activeDraftKey,
     activeSlotStatus,
     sortedCategories,
-    draftVersion,
+    resetCounter,
   ]);
 
   // Open/close native <dialog> when conflict state changes
@@ -253,14 +256,21 @@ export function JurySlotForm({
     if (!activeDraftKey) {
       return;
     }
+    const baseUpdatedAt = hasLocalDraft
+      ? draftBaseUpdatedAt
+      : (activeSlotStatus?.updatedAt ?? null);
+
+    if (!hasLocalDraft) {
+      setDraftBaseUpdatedAt(baseUpdatedAt);
+      setHasLocalDraft(true);
+    }
+
     writeLocalDraft(activeDraftKey, {
       scores: nextScores,
       notes: nextNotes,
-      baseUpdatedAt: activeSlotStatus?.updatedAt ?? null,
+      baseUpdatedAt,
       savedAt: new Date().toISOString(),
     });
-    setHasLocalDraft(true);
-    setDraftVersion((v) => v + 1);
   }
 
   function handleScoreChange(category: JuryCategory, rawValue: string) {
@@ -311,9 +321,10 @@ export function JurySlotForm({
     }
     removeLocalDraft(activeDraftKey);
     setHasLocalDraft(false);
+    setDraftBaseUpdatedAt(activeSlotStatus?.updatedAt ?? null);
     setSubmitError(null);
     setSubmitSuccess(null);
-    setDraftVersion((v) => v + 1);
+    setResetCounter((c) => c + 1);
   }
 
   const liveSlotTotal = useMemo(() => {
@@ -341,6 +352,10 @@ export function JurySlotForm({
     setSubmitSuccess(null);
 
     try {
+      const expectedUpdatedAt = hasLocalDraft
+        ? draftBaseUpdatedAt
+        : (activeSlotStatus?.updatedAt ?? null);
+
       const response = await fetch('/api/admin/scoring', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -350,7 +365,7 @@ export function JurySlotForm({
           jurySlot: selectedSlot,
           scores: numericScores,
           notes: notesValue,
-          expectedUpdatedAt: activeSlotStatus?.updatedAt ?? null,
+          expectedUpdatedAt,
           forceOverwrite,
         }),
       });
@@ -384,8 +399,9 @@ export function JurySlotForm({
       // Clear draft ONLY on HTTP 200 success
       removeLocalDraft(activeDraftKey);
       setHasLocalDraft(false);
+      setDraftBaseUpdatedAt(payload.updatedAt ?? null);
       setConflict(null);
-      setDraftVersion((v) => v + 1);
+      setResetCounter((c) => c + 1);
       setSubmitSuccess(
         `Nilai slot ${event.jury_slot_labels[selectedSlot - 1] ?? `Juri ${selectedSlot}`} tersimpan (Total: ${payload.totalSlotScore ?? liveSlotTotal}).`
       );
@@ -804,7 +820,9 @@ export function JurySlotForm({
                     removeLocalDraft(activeDraftKey);
                   }
                   setHasLocalDraft(false);
+                  setDraftBaseUpdatedAt(activeSlotStatus?.updatedAt ?? null);
                   setConflict(null);
+                  setResetCounter((c) => c + 1);
                   onScoreSaved();
                 }}
                 className="btn btn--secondary min-h-[44px] px-4 normal-case focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"

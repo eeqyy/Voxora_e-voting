@@ -65,9 +65,18 @@ export function JuryScoringWorkspace({
   const activeTab = parseTabParam(searchParams.get('tab'), initialTab);
 
   const [data, setData] = useState<ScoringApiResponse | null>(null);
+  const [loadedScope, setLoadedScope] = useState<{
+    eventId: string | null;
+    division: Division;
+  } | null>(null);
   const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
+
+  const isScopeAligned =
+    loadedScope !== null &&
+    loadedScope.division === activeDivision &&
+    (activeEventId === null || loadedScope.eventId === activeEventId);
 
   const updateUrlParams = useCallback(
     (updates: { eventId?: string | null; division?: Division; tab?: WorkspaceTab }) => {
@@ -101,7 +110,12 @@ export function JuryScoringWorkspace({
     const controller = new AbortController();
 
     async function loadScoringData() {
-      setStatus((prev) => (prev === 'ready' && data ? 'ready' : 'loading'));
+      if (!isScopeAligned) {
+        setStatus('loading');
+        setData(null);
+      } else {
+        setStatus((prev) => (prev === 'ready' && data ? 'ready' : 'loading'));
+      }
       setErrorMessage(null);
 
       try {
@@ -128,6 +142,10 @@ export function JuryScoringWorkspace({
 
         const typedPayload = payload as ScoringApiResponse;
         setData(typedPayload);
+        setLoadedScope({
+          eventId: typedPayload.event?.id ?? activeEventId,
+          division: activeDivision,
+        });
         setStatus('ready');
 
         if (!activeEventId && typedPayload.event?.id) {
@@ -151,8 +169,11 @@ export function JuryScoringWorkspace({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeEventId, activeDivision, reloadNonce]);
 
-  const currentEvent = data?.event ?? null;
-  const eventsList = data?.events ?? [];
+  const effectiveStatus: 'loading' | 'error' | 'ready' =
+    !isScopeAligned && status === 'ready' ? 'loading' : status;
+  const scopedData = isScopeAligned ? data : null;
+  const currentEvent = scopedData?.event ?? null;
+  const eventsList = scopedData?.events ?? data?.events ?? [];
 
   return (
     <div className="min-h-dvh bg-paper text-ink pb-12">
@@ -179,12 +200,12 @@ export function JuryScoringWorkspace({
               <button
                 type="button"
                 onClick={triggerReload}
-                disabled={status === 'loading'}
+                disabled={effectiveStatus === 'loading'}
                 aria-label="Muat ulang data penilaian"
                 className="btn btn--secondary min-h-[44px] min-w-[44px] px-3 text-xs normal-case hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-55"
               >
                 <RefreshCw
-                  className={`h-4 w-4 ${status === 'loading' ? 'motion-safe:animate-spin' : ''}`}
+                  className={`h-4 w-4 ${effectiveStatus === 'loading' ? 'motion-safe:animate-spin' : ''}`}
                   aria-hidden="true"
                 />
                 <span className="hidden sm:inline">Muat Ulang</span>
@@ -284,7 +305,7 @@ export function JuryScoringWorkspace({
         </section>
 
         {/* State 1: Loading Skeleton */}
-        {status === 'loading' ? (
+        {effectiveStatus === 'loading' ? (
           <section aria-label="Memuat data penilaian" className="space-y-4">
             <div className="card p-5 space-y-4">
               <div className="h-5 w-44 motion-safe:animate-pulse bg-paper-2" />
@@ -304,7 +325,7 @@ export function JuryScoringWorkspace({
         ) : null}
 
         {/* State 2: Error */}
-        {status === 'error' ? (
+        {effectiveStatus === 'error' ? (
           <section
             role="alert"
             className="card border-error p-6 space-y-4"
@@ -336,7 +357,7 @@ export function JuryScoringWorkspace({
         ) : null}
 
         {/* State 3a: Empty - No Event */}
-        {status === 'ready' && data && !currentEvent ? (
+        {effectiveStatus === 'ready' && scopedData && !currentEvent ? (
           <section className="card p-6 space-y-4" aria-labelledby="no-event-title">
             <h2 id="no-event-title" className="text-lg text-ink">
               Belum Ada Event Terdaftar
@@ -364,7 +385,7 @@ export function JuryScoringWorkspace({
         ) : null}
 
         {/* State 3b: Empty - No Contingents in Division */}
-        {status === 'ready' && data && currentEvent && data.contingents.length === 0 ? (
+        {effectiveStatus === 'ready' && scopedData && currentEvent && scopedData.contingents.length === 0 ? (
           <section className="card p-6 space-y-4" aria-labelledby="no-contingent-title">
             <h2 id="no-contingent-title" className="text-lg text-ink">
               Belum Ada Pasukan Divisi {activeDivision}
@@ -397,7 +418,7 @@ export function JuryScoringWorkspace({
         ) : null}
 
         {/* State 4: Full Workspace */}
-        {status === 'ready' && data && currentEvent && data.contingents.length > 0 ? (
+        {effectiveStatus === 'ready' && scopedData && currentEvent && scopedData.contingents.length > 0 ? (
           <div className="space-y-5">
             {currentEvent.is_jury_locked ? (
               <div
@@ -421,19 +442,19 @@ export function JuryScoringWorkspace({
               <JurySlotForm
                 event={currentEvent}
                 division={activeDivision}
-                categories={data.categories}
-                contingents={data.contingents}
-                scores={data.scores}
+                categories={scopedData.categories}
+                contingents={scopedData.contingents}
+                scores={scopedData.scores}
                 onScoreSaved={triggerReload}
               />
             ) : (
               <JuryRankingsView
                 event={currentEvent}
                 division={activeDivision}
-                categories={data.categories}
-                contingents={data.contingents}
-                penalties={data.penalties}
-                rankings={data.rankings}
+                categories={scopedData.categories}
+                contingents={scopedData.contingents}
+                penalties={scopedData.penalties}
+                rankings={scopedData.rankings}
                 onPenaltyChanged={triggerReload}
               />
             )}
