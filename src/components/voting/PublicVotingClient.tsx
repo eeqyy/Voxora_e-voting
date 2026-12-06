@@ -566,9 +566,16 @@ export function PublicVotingClient({
                         <span>VOTE</span>
                       </button>
 
-                      {data.event.paidVoteEnabled ? (
+                      {data.event.freeVoteEnabled || data.event.paidVoteEnabled ? (
                         <p className="figure text-center text-xs text-muted">
-                          Gratis 1x Google • QRIS {formatRupiah(data.event.votePrice)}/suara
+                          {[
+                            data.event.freeVoteEnabled ? 'Gratis 1x Google' : null,
+                            data.event.paidVoteEnabled
+                              ? `QRIS ${formatRupiah(data.event.votePrice)}/suara`
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' • ')}
                         </p>
                       ) : null}
                     </div>

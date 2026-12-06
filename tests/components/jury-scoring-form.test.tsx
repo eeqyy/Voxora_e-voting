@@ -306,4 +306,46 @@ describe('JurySlotForm & JuryScoringWorkspace client state', () => {
       expect(screen.getAllByText('SMAN 3 Bandung').length).toBeGreaterThan(0);
     });
   });
+
+  it('renders AdminNavBar navigation links to /admin and /admin/audit and shows locked indicator', async () => {
+    const lockedEvent: EventConfig = { ...EVENT, is_jury_locked: true };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        events: [lockedEvent],
+        event: lockedEvent,
+        division: 'SMP',
+        categories: CATEGORIES,
+        contingents: CONTINGENTS_SMP,
+        scores: [],
+        penalties: [],
+        rankings: { division: 'SMP', overallRankings: [], categoryRankings: [] },
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <JuryScoringWorkspace
+        adminDisplayName="Panitia Utama"
+        initialEventId="evt-1"
+        initialDivision="SMP"
+        initialTab="input"
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByText('SMPN 1 Bandung').length).toBeGreaterThan(0);
+    });
+
+    const overviewLink = screen.getByRole('link', { name: /Kontrol Event/i });
+    const scoringLink = screen.getByRole('link', { name: /Penilaian Juri/i });
+    const auditLink = screen.getByRole('link', { name: /Audit & Ekspor/i });
+
+    expect(overviewLink.getAttribute('href')).toBe('/admin?eventId=evt-1');
+    expect(scoringLink.getAttribute('href')).toBe('/admin/scoring?eventId=evt-1');
+    expect(scoringLink.getAttribute('aria-current')).toBe('page');
+    expect(auditLink.getAttribute('href')).toBe('/admin/audit?eventId=evt-1');
+    expect(screen.getByText('Terkunci')).toBeTruthy();
+  });
 });

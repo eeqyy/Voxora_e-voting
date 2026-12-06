@@ -133,6 +133,35 @@ describe('saveJurySlotSchema', () => {
       }).success
     ).toBe(false);
   });
+
+  it('rejects scores exceeding 1_000_000 to prevent 32-bit integer overflow', () => {
+    expect(
+      saveJurySlotSchema.safeParse({
+        eventId: UUID_1,
+        contingentId: UUID_2,
+        jurySlot: 1,
+        scores: { [UUID_3]: 1_000_000 },
+      }).success
+    ).toBe(true);
+
+    expect(
+      saveJurySlotSchema.safeParse({
+        eventId: UUID_1,
+        contingentId: UUID_2,
+        jurySlot: 1,
+        scores: { [UUID_3]: 1_000_001 },
+      }).success
+    ).toBe(false);
+
+    expect(
+      saveJurySlotSchema.safeParse({
+        eventId: UUID_1,
+        contingentId: UUID_2,
+        jurySlot: 1,
+        scores: { [UUID_3]: 999_999_999_999 },
+      }).success
+    ).toBe(false);
+  });
 });
 
 describe('Admin CRUD validation schemas', () => {

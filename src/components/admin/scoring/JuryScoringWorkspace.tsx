@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { AlertTriangle, ClipboardCheck, Lock, RefreshCw, Trophy } from 'lucide-react';
+import { AlertTriangle, ClipboardCheck, Lock, Trophy } from 'lucide-react';
+import { AdminNavBar } from '../AdminNavBar';
 import { JurySlotForm } from './JurySlotForm';
 import { JuryRankingsView } from './JuryRankingsView';
 import type { DivisionRankingsResult } from '@/lib/scoring';
@@ -177,71 +178,30 @@ export function JuryScoringWorkspace({
 
   return (
     <div className="min-h-dvh bg-paper text-ink pb-12">
-      <header className="sticky top-0 z-20 border-b-[3px] border-ink bg-paper-2 px-4 py-3">
-        <div className="mx-auto max-w-4xl space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-ink-2">
-                Panitia: {adminDisplayName}
-              </p>
-              <h1 className="text-xl sm:text-2xl text-ink">
-                Penilaian Dewan Juri
-              </h1>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {currentEvent?.is_jury_locked ? (
-                <span className="inline-flex min-h-[36px] items-center gap-1.5 border-2 border-ink bg-paper px-2.5 py-1 text-xs font-medium text-ink">
-                  <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Terkunci</span>
-                </span>
-              ) : null}
-
-              <button
-                type="button"
-                onClick={triggerReload}
-                disabled={effectiveStatus === 'loading'}
-                aria-label="Muat ulang data penilaian"
-                className="btn btn--secondary min-h-[44px] min-w-[44px] px-3 text-xs normal-case hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-55"
-              >
-                <RefreshCw
-                  className={`h-4 w-4 ${effectiveStatus === 'loading' ? 'motion-safe:animate-spin' : ''}`}
-                  aria-hidden="true"
-                />
-                <span className="hidden sm:inline">Muat Ulang</span>
-              </button>
-            </div>
-          </div>
-
-          {eventsList.length > 0 ? (
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 flex-1">
-                <label htmlFor="event-selector" className="sr-only">
-                  Pilih Event
-                </label>
-                <select
-                  id="event-selector"
-                  value={currentEvent?.id ?? ''}
-                  onChange={(e) =>
-                    updateUrlParams({
-                      eventId: e.target.value || null,
-                      division: activeDivision,
-                      tab: activeTab,
-                    })
-                  }
-                  className="min-h-[44px] w-full border-2 border-ink bg-plate px-3 py-2 text-sm font-medium text-ink focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
-                >
-                  {eventsList.map((ev) => (
-                    <option key={ev.id} value={ev.id}>
-                      {ev.name} {ev.is_active ? '(Aktif)' : '(Arsip)'}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      </header>
+      <AdminNavBar
+        adminDisplayName={adminDisplayName}
+        title="Penilaian Dewan Juri"
+        activeRoute="scoring"
+        events={eventsList}
+        selectedEvent={currentEvent}
+        onSelectEvent={(eventId) =>
+          updateUrlParams({
+            eventId: eventId || null,
+            division: activeDivision,
+            tab: activeTab,
+          })
+        }
+        onRefresh={triggerReload}
+        isRefreshing={effectiveStatus === 'loading'}
+        statusBadge={
+          currentEvent?.is_jury_locked ? (
+            <span className="inline-flex min-h-[36px] items-center gap-1.5 border-2 border-ink bg-paper px-2.5 py-1 text-xs font-medium text-ink">
+              <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Terkunci</span>
+            </span>
+          ) : null
+        }
+      />
 
       <main className="mx-auto max-w-4xl space-y-5 px-4 pt-5">
         {/* Division Switcher & Main Workspace Tabs */}

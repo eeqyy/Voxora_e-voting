@@ -531,14 +531,15 @@ BEGIN
       );
     END IF;
 
-    v_int_val := v_numeric_val::INTEGER;
-    IF v_int_val < v_cat.min_score OR v_int_val > v_cat.max_score THEN
+    IF v_numeric_val < v_cat.min_score OR v_numeric_val > v_cat.max_score THEN
       RETURN jsonb_build_object(
         'ok', false,
         'code', 'SCORE_OUT_OF_RANGE',
         'message', format('Score for %s must be between %s and %s', v_cat.name, v_cat.min_score, v_cat.max_score)
       );
     END IF;
+
+    v_int_val := v_numeric_val::INTEGER;
   END LOOP;
 
   IF v_cat_count = 0 THEN

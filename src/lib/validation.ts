@@ -60,7 +60,7 @@ export const saveJurySlotSchema = z.object({
   contingentId: z.string().uuid(),
   jurySlot: z.number().int().min(1).max(10),
   scores: z
-    .record(z.string().uuid(), z.number().int().min(0))
+    .record(z.string().uuid(), z.number().int().min(0).max(1_000_000))
     .refine((value) => Object.keys(value).length > 0, {
       message: 'At least one category score is required',
     }),

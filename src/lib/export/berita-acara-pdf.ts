@@ -286,14 +286,14 @@ export function buildJuryPdfBuffer(data: JuryExportData): Buffer {
     data.generatedAt ?? new Date().toISOString()
   );
 
-  let y = addDocumentHeader(doc, 'BERITA ACARA PENILAIAN DEWAN JURI', [
+  const smpStartY = addDocumentHeader(doc, 'BERITA ACARA PENILAIAN DEWAN JURI', [
     `Event: ${data.event.name} (${data.event.slug}) | Status Juri: ${
       data.event.is_jury_locked ? 'TERKUNCI' : 'TERBUKA'
     }`,
     `Dicetak pada: ${generatedAt} | Pencetak: ${data.generatedBy ?? 'Panitia'}`,
   ]);
 
-  y = renderJuryDivisionSection(doc, data, 'SMP', y);
+  renderJuryDivisionSection(doc, data, 'SMP', smpStartY);
 
   doc.addPage();
   const smaStartY = addDocumentHeader(

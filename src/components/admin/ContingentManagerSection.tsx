@@ -1,6 +1,13 @@
 'use client';
 
-import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -68,6 +75,17 @@ export function ContingentManagerSection({
   // Two-step delete confirmation state
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const prevScopeRef = useRef({ eventId, division });
+  useEffect(() => {
+    const scopeChanged =
+      prevScopeRef.current.eventId !== eventId ||
+      prevScopeRef.current.division !== division;
+    prevScopeRef.current = { eventId, division };
+    if (scopeChanged && !editingId) {
+      setDisplayNumber(nextDefaultNumber);
+    }
+  }, [eventId, division, nextDefaultNumber, editingId]);
 
   async function uploadPhotoFile(
     file: File,

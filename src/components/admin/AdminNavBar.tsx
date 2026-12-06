@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import {
   ClipboardCheck,
@@ -20,6 +21,7 @@ interface AdminNavBarProps {
   onSelectEvent: (eventId: string) => void;
   onRefresh: () => void;
   isRefreshing?: boolean;
+  statusBadge?: ReactNode;
 }
 
 export function AdminNavBar({
@@ -31,6 +33,7 @@ export function AdminNavBar({
   onSelectEvent,
   onRefresh,
   isRefreshing = false,
+  statusBadge,
 }: AdminNavBarProps) {
   const eventQuery = selectedEvent ? `?eventId=${encodeURIComponent(selectedEvent.id)}` : '';
 
@@ -46,6 +49,7 @@ export function AdminNavBar({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {statusBadge}
             {selectedEvent ? (
               <>
                 <Link

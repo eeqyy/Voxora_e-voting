@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { requireAdminUser } from '@/lib/auth/admin-guard';
+import { uuidSchema } from '@/lib/validation';
 import { AdminAuditWorkspace } from '@/components/admin/AdminAuditWorkspace';
 import type { AuditActorType } from '@/types/domain';
 
@@ -46,7 +47,7 @@ export default async function AdminAuditPage({ searchParams }: AdminAuditPagePro
 
   const params = await searchParams;
   const initialEventId =
-    typeof params.eventId === 'string' && params.eventId.length > 0
+    typeof params.eventId === 'string' && uuidSchema.safeParse(params.eventId).success
       ? params.eventId
       : null;
   const initialActorType = normalizeActorType(params.actorType);

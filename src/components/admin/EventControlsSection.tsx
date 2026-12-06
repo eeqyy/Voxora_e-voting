@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -92,6 +92,7 @@ export function EventControlsSection({
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+  const prevEventIdRef = useRef(event.id);
 
   // Create new event inline disclosure
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -126,8 +127,11 @@ export function EventControlsSection({
         return existing && existing.trim().length > 0 ? existing : `Juri ${idx + 1}`;
       })
     );
-    setSaveError(null);
-    setSaveSuccess(null);
+    if (prevEventIdRef.current !== event.id) {
+      prevEventIdRef.current = event.id;
+      setSaveError(null);
+      setSaveSuccess(null);
+    }
   }, [event]);
 
   function handleJuryCountChange(nextCount: number) {
@@ -519,7 +523,7 @@ export function EventControlsSection({
                 <p id="switch-freeze-label" className="text-sm font-medium">
                   Mode Freeze Leaderboard
                 </p>
-                <p className="text-xs text-ink-2">
+                <p className={`text-xs ${isFrozen ? 'text-accent-ink' : 'text-ink-2'}`}>
                   Sembunyikan total suara publik menjelang penutupan
                 </p>
               </div>
@@ -550,7 +554,7 @@ export function EventControlsSection({
                   <p id="switch-jury-lock-label" className="text-sm font-medium">
                     Kunci Nilai Dewan Juri
                   </p>
-                  <p className="text-xs text-ink-2">
+                  <p className={`text-xs ${isJuryLocked ? 'text-accent-ink' : 'text-ink-2'}`}>
                     Cegah perubahan nilai dan penalti setelah finalisasi
                   </p>
                 </div>

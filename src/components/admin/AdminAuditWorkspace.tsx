@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -11,8 +11,11 @@ import {
   Filter,
   Search,
 } from 'lucide-react';
+import { uuidSchema } from '@/lib/validation';
 import { AdminNavBar } from './AdminNavBar';
 import type { AuditActorType, AuditLog, EventConfig } from '@/types/domain';
+
+const AUDIT_PAGE_LIMIT = 100;
 
 type ActorTypeFilter = 'all' | AuditActorType;
 
@@ -116,7 +119,11 @@ export function AdminAuditWorkspace({
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const activeEventId = searchParams.get('eventId') ?? initialEventId;
+  const rawEventIdParam = searchParams.get('eventId');
+  const activeEventId =
+    rawEventIdParam && uuidSchema.safeParse(rawEventIdParam).success
+      ? rawEventIdParam
+      : initialEventId;
   const activeActorType = parseActorTypeParam(
     searchParams.get('actorType'),
     initialActorType
@@ -124,10 +131,12 @@ export function AdminAuditWorkspace({
   const activeAction = searchParams.get('action') ?? initialAction;
 
   const [actionDraft, setActionDraft] = useState(activeAction);
+  const [offset, setOffset] = useState(0);
   const [data, setData] = useState<AuditApiResponse | null>(null);
   const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
+  const skipNextFetchKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     setActionDraft(activeAction);
@@ -163,6 +172,14 @@ export function AdminAuditWorkspace({
         }
       }
 
+      if (
+        updates.eventId !== undefined ||
+        updates.actorType !== undefined ||
+        updates.action !== undefined
+      ) {
+        setOffset(0);
+      }
+
       const query = next.toString();
       router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
     },
@@ -174,6 +191,14 @@ export function AdminAuditWorkspace({
   }, []);
 
   useEffect(() => {
+    const trimmedAction = activeAction.trim();
+    const currentFetchKey = `${activeEventId ?? ''}|${activeActorType}|${trimmedAction}|${offset}|${reloadNonce}`;
+    const skipKey = skipNextFetchKeyRef.current;
+    skipNextFetchKeyRef.current = null;
+    if (skipKey === currentFetchKey) {
+      return;
+    }
+
     const controller = new AbortController();
 
     async function loadAuditData() {
@@ -186,10 +211,11 @@ export function AdminAuditWorkspace({
           params.set('eventId', activeEventId);
         }
         params.set('actorType', activeActorType);
-        if (activeAction.trim().length > 0) {
-          params.set('action', activeAction.trim());
+        if (trimmedAction.length > 0) {
+          params.set('action', trimmedAction);
         }
-        params.set('limit', '100');
+        params.set('limit', String(AUDIT_PAGE_LIMIT));
+        params.set('offset', String(offset));
 
         const response = await fetch(`/api/admin/audit?${params.toString()}`, {
           method: 'GET',
@@ -211,6 +237,7 @@ export function AdminAuditWorkspace({
         setStatus('ready');
 
         if (!activeEventId && typed.event?.id) {
+          skipNextFetchKeyRef.current = `${typed.event.id}|${activeActorType}|${trimmedAction}|${offset}|${reloadNonce}`;
           updateUrlParams({ eventId: typed.event.id });
         }
       } catch (err) {
@@ -225,7 +252,7 @@ export function AdminAuditWorkspace({
     void loadAuditData();
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeEventId, activeActorType, activeAction, reloadNonce]);
+  }, [activeEventId, activeActorType, activeAction, offset, reloadNonce]);
 
   function handleSearchSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -502,7 +529,9 @@ export function AdminAuditWorkspace({
                   Riwayat Aktivitas Tercatat
                 </h2>
                 <span className="figure text-xs text-ink-2">
-                  Menampilkan {logs.length} dari {totalCount} baris
+                  {logs.length > 0
+                    ? `Menampilkan ${offset + 1}–${offset + logs.length} dari ${totalCount} baris`
+                    : `Menampilkan 0 dari ${totalCount} baris`}
                 </span>
               </div>
 
@@ -570,6 +599,35 @@ export function AdminAuditWorkspace({
                   </table>
                 </div>
               )}
+
+              {totalCount > AUDIT_PAGE_LIMIT || offset > 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-ink pt-3">
+                  <span className="figure text-xs text-ink-2">
+                    Halaman {Math.floor(offset / AUDIT_PAGE_LIMIT) + 1} dari{' '}
+                    {Math.max(1, Math.ceil(totalCount / AUDIT_PAGE_LIMIT))}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={offset === 0}
+                      onClick={() =>
+                        setOffset((prev) => Math.max(0, prev - AUDIT_PAGE_LIMIT))
+                      }
+                      className="btn btn--secondary min-h-[44px] px-3 text-xs normal-case disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                    >
+                      Sebelumnya
+                    </button>
+                    <button
+                      type="button"
+                      disabled={offset + AUDIT_PAGE_LIMIT >= totalCount}
+                      onClick={() => setOffset((prev) => prev + AUDIT_PAGE_LIMIT)}
+                      className="btn btn--secondary min-h-[44px] px-3 text-xs normal-case disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                    >
+                      Berikutnya
+                    </button>
+                  </div>
+                </div>
+              ) : null}
             </section>
           </div>
         ) : null}

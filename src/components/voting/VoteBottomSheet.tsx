@@ -106,6 +106,7 @@ export function VoteBottomSheet({
     if (!isOpen) {
       return;
     }
+    setNowMs(Date.now());
     setFreeSubmitting(false);
     setFreeSuccess(false);
     setFreeError(null);
@@ -117,8 +118,11 @@ export function VoteBottomSheet({
     setMode(event.freeVoteEnabled ? 'free' : 'qris');
   }, [isOpen, contingent?.id, category?.id, event.freeVoteEnabled]);
 
+  const qrisOrderId = qrisOrder?.orderId ?? null;
+  const qrisOrderStatus = qrisOrder?.status ?? null;
+
   useEffect(() => {
-    if (!isOpen || !qrisOrder || qrisOrder.status !== 'PENDING') {
+    if (!isOpen || !qrisOrderId || qrisOrderStatus !== 'PENDING') {
       return;
     }
 
@@ -127,20 +131,20 @@ export function VoteBottomSheet({
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [isOpen, qrisOrder]);
+  }, [isOpen, qrisOrderId, qrisOrderStatus]);
 
   useEffect(() => {
-    if (!isOpen || !qrisOrder || qrisOrder.status !== 'PENDING') {
+    if (!isOpen || !qrisOrderId || qrisOrderStatus !== 'PENDING') {
       return;
     }
 
     let cancelled = false;
 
     async function pollOrderStatus() {
-      if (!qrisOrder) return;
+      if (!qrisOrderId) return;
       try {
         const res = await fetch(
-          `/api/votes/qris/${encodeURIComponent(qrisOrder.orderId)}`,
+          `/api/votes/qris/${encodeURIComponent(qrisOrderId)}`,
           { cache: 'no-store' }
         );
         if (!res.ok) {
@@ -159,7 +163,7 @@ export function VoteBottomSheet({
       cancelled = true;
       window.clearInterval(interval);
     };
-  }, [isOpen, qrisOrder]);
+  }, [isOpen, qrisOrderId, qrisOrderStatus]);
 
   useEffect(() => {
     if (

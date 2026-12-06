@@ -478,4 +478,50 @@ describe('Task 7: PublicVotingClient & StageLeaderboardClient', () => {
     ).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('conditions contingent card vote helper copy accurately on freeVoteEnabled and paidVoteEnabled', () => {
+    const freeOnlyPayload = buildPayload();
+    freeOnlyPayload.event.freeVoteEnabled = true;
+    freeOnlyPayload.event.paidVoteEnabled = false;
+
+    render(
+      <PublicVotingClient
+        initialData={freeOnlyPayload}
+        initialUser={null}
+        initialFreeVotedCategoryIds={[]}
+      />
+    );
+    expect(screen.getAllByText('Gratis 1x Google').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/QRIS/i)).toBeNull();
+    cleanup();
+
+    const paidOnlyPayload = buildPayload();
+    paidOnlyPayload.event.freeVoteEnabled = false;
+    paidOnlyPayload.event.paidVoteEnabled = true;
+
+    render(
+      <PublicVotingClient
+        initialData={paidOnlyPayload}
+        initialUser={null}
+        initialFreeVotedCategoryIds={[]}
+      />
+    );
+    expect(screen.queryByText(/Gratis 1x Google/i)).toBeNull();
+    expect(screen.getAllByText(/QRIS Rp\s*2\.000\/suara/i).length).toBeGreaterThan(0);
+    cleanup();
+
+    const neitherPayload = buildPayload();
+    neitherPayload.event.freeVoteEnabled = false;
+    neitherPayload.event.paidVoteEnabled = false;
+
+    render(
+      <PublicVotingClient
+        initialData={neitherPayload}
+        initialUser={null}
+        initialFreeVotedCategoryIds={[]}
+      />
+    );
+    expect(screen.queryByText(/Gratis 1x Google/i)).toBeNull();
+    expect(screen.queryByText(/QRIS/i)).toBeNull();
+  });
 });

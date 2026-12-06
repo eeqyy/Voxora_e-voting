@@ -211,8 +211,8 @@ export function AdminDashboardWorkspace({
       />
 
       <main className="mx-auto max-w-6xl space-y-5 px-4 pt-5">
-        {/* State 1: Loading during route transition */}
-        {isPending ? (
+        {/* State 1: Loading when no event is mounted yet */}
+        {isPending && !selectedEvent && !serverError ? (
           <section aria-label="Memuat data dashboard" className="space-y-4">
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <div className="h-20 motion-safe:animate-pulse border-[3px] border-rule bg-plate" />
@@ -225,7 +225,7 @@ export function AdminDashboardWorkspace({
         ) : null}
 
         {/* State 2: Error */}
-        {!isPending && serverError ? (
+        {serverError ? (
           <section
             role="alert"
             className="card border-error p-6 space-y-4"
@@ -353,7 +353,7 @@ export function AdminDashboardWorkspace({
         ) : null}
 
         {/* State 4: Full Operational Workspace */}
-        {!isPending && !serverError && selectedEvent ? (
+        {!serverError && selectedEvent ? (
           <div className="space-y-5">
             {latePaidTransactions.length > 0 && activeTab !== 'refunds' ? (
               <div
