@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdminUser } from '@/lib/auth/admin-guard';
 import { createAdminSupabase } from '@/lib/supabase/admin';
-import { forbiddenAdminResponse } from '@/lib/admin-helpers';
+import { forbiddenAdminResponse, mapPostgresError } from '@/lib/admin-helpers';
 import {
   MAX_UPLOAD_SIZE_BYTES,
   uuidSchema,
@@ -88,6 +88,19 @@ export async function POST(request: Request) {
 
   const path = `contingents/${eventIdResult.data}/${crypto.randomUUID()}.${validation.detected.ext}`;
   const adminSupabase = createAdminSupabase();
+
+  const { data: existingEvent, error: eventLookupError } = await adminSupabase
+    .from('events')
+    .select('id')
+    .eq('id', eventIdResult.data)
+    .maybeSingle();
+
+  if (eventLookupError) {
+    return mapPostgresError(eventLookupError);
+  }
+  if (!existingEvent) {
+    return NextResponse.json({ error: 'Event not found' }, { status: 404 });
+  }
 
   const { error: uploadError } = await adminSupabase.storage
     .from(CONTINGENT_PHOTOS_BUCKET)

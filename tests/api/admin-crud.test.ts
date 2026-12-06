@@ -144,6 +144,17 @@ describe('Admin CRUD & Upload APIs', () => {
       );
       expect(badPrice.status).toBe(400);
 
+      const zeroPrice = await postEvent(
+        makeJsonRequest('http://localhost:3000/api/admin/events', 'POST', {
+          slug: 'lkbb-2026',
+          name: 'LKBB 2026',
+          votingStartAt: '2026-12-10T08:00:00Z',
+          votingEndAt: '2026-12-10T18:00:00Z',
+          votePrice: 0,
+        })
+      );
+      expect(zeroPrice.status).toBe(400);
+
       const badWindow = await postEvent(
         makeJsonRequest('http://localhost:3000/api/admin/events', 'POST', {
           slug: 'lkbb-2026',
@@ -434,6 +445,215 @@ describe('Admin CRUD & Upload APIs', () => {
         { params: Promise.resolve({ id: EVENT_ID }) }
       );
       expect(res.status).toBe(400);
+
+      const emptyRes = await patchEventById(
+        makeJsonRequest(`http://localhost:3000/api/admin/events/${EVENT_ID}`, 'PATCH', {}),
+        { params: Promise.resolve({ id: EVENT_ID }) }
+      );
+      expect(emptyRes.status).toBe(400);
+    });
+
+    it('records event.updated alongside freeze/lock audit entries when general fields also change', async () => {
+      mockRequireAdminUser.mockResolvedValue(ADMIN_USER);
+
+      const existingEvent = {
+        id: EVENT_ID,
+        slug: 'lkbb-garuda-2026',
+        name: 'LKBB Garuda 2026',
+        is_active: true,
+        voting_start_at: '2026-12-10T08:00:00.000Z',
+        voting_end_at: '2026-12-10T18:00:00.000Z',
+        is_frozen: false,
+        vote_price: 2000,
+        free_vote_enabled: true,
+        paid_vote_enabled: true,
+        jury_count: 4,
+        jury_slot_labels: ['Juri 1', 'Juri 2', 'Juri 3', 'Juri 4'],
+        is_jury_locked: false,
+      };
+      const updatedEvent = { ...existingEvent, is_frozen: true, name: 'LKBB Garuda Final' };
+      const auditInsertMock = vi.fn().mockResolvedValue({ error: null });
+
+      mockCreateAdminSupabase.mockReturnValue({
+        from: vi.fn((table: string) => {
+          if (table === 'events') {
+            return {
+              select: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  maybeSingle: vi.fn().mockResolvedValue({ data: existingEvent, error: null }),
+                }),
+              }),
+              update: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  select: vi.fn().mockReturnValue({
+                    single: vi.fn().mockResolvedValue({ data: updatedEvent, error: null }),
+                  }),
+                }),
+              }),
+            };
+          }
+          if (table === 'jury_categories' || table === 'vote_categories') {
+            return {
+              select: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  order: vi.fn().mockResolvedValue({ data: [], error: null }),
+                }),
+              }),
+            };
+          }
+          if (table === 'audit_logs') {
+            return { insert: auditInsertMock };
+          }
+          throw new Error(`Unexpected table: ${table}`);
+        }),
+      });
+
+      const res = await patchEventById(
+        makeJsonRequest(`http://localhost:3000/api/admin/events/${EVENT_ID}`, 'PATCH', {
+          isFrozen: true,
+          name: 'LKBB Garuda Final',
+        }),
+        { params: Promise.resolve({ id: EVENT_ID }) }
+      );
+      expect(res.status).toBe(200);
+      const insertedRows = auditInsertMock.mock.calls[0][0];
+      const entries = Array.isArray(insertedRows) ? insertedRows : [insertedRows];
+      const actions = entries.map((e: { action: string }) => e.action);
+      expect(actions).toContain('event.freeze_toggled');
+      expect(actions).toContain('event.updated');
+    });
+
+    it('validates duplicate/foreign category IDs and safely swaps category names without 23505 collisions', async () => {
+      mockRequireAdminUser.mockResolvedValue(ADMIN_USER);
+
+      const CAT_A = '20000000-0000-4000-8000-000000000001';
+      const CAT_B = '20000000-0000-4000-8000-000000000002';
+      const FOREIGN_CAT = '20000000-0000-4000-8000-000000000999';
+
+      const existingEvent = {
+        id: EVENT_ID,
+        voting_start_at: '2026-12-10T08:00:00.000Z',
+        voting_end_at: '2026-12-10T18:00:00.000Z',
+        jury_count: 4,
+        jury_slot_labels: ['Juri 1', 'Juri 2', 'Juri 3', 'Juri 4'],
+        is_frozen: false,
+        is_jury_locked: false,
+      };
+
+      const eventUpdateSpy = vi.fn();
+      const juryUpdatePayloads: Array<{ id: string; payload: Record<string, unknown> }> = [];
+
+      mockCreateAdminSupabase.mockReturnValue({
+        from: vi.fn((table: string) => {
+          if (table === 'events') {
+            return {
+              select: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  maybeSingle: vi.fn().mockResolvedValue({ data: existingEvent, error: null }),
+                }),
+              }),
+              update: eventUpdateSpy,
+            };
+          }
+          if (table === 'jury_categories') {
+            return {
+              select: vi.fn().mockReturnValue({
+                eq: vi.fn((col: string) => {
+                  if (col === 'event_id') {
+                    return {
+                      order: vi.fn().mockResolvedValue({ data: [], error: null }),
+                      then: (resolve: (val: unknown) => void) =>
+                        resolve({
+                          data: [
+                            { id: CAT_A, event_id: EVENT_ID, name: 'PBB', min_score: 0, max_score: 100, sort_order: 1 },
+                            { id: CAT_B, event_id: EVENT_ID, name: 'Danton', min_score: 0, max_score: 100, sort_order: 2 },
+                          ],
+                          error: null,
+                        }),
+                    };
+                  }
+                  return {};
+                }),
+              }),
+              update: vi.fn((payload: Record<string, unknown>) => ({
+                eq: vi.fn((_c: string, idVal: string) => ({
+                  eq: vi.fn().mockImplementation(async () => {
+                    juryUpdatePayloads.push({ id: idVal, payload });
+                    return { error: null };
+                  }),
+                })),
+              })),
+            };
+          }
+          if (table === 'vote_categories') {
+            return {
+              select: vi.fn().mockReturnValue({
+                eq: vi.fn().mockReturnValue({
+                  order: vi.fn().mockResolvedValue({ data: [], error: null }),
+                }),
+              }),
+            };
+          }
+          if (table === 'audit_logs') {
+            return { insert: vi.fn().mockResolvedValue({ error: null }) };
+          }
+          throw new Error(`Unexpected table: ${table}`);
+        }),
+      });
+
+      // Duplicate name upfront -> 400 without mutating events
+      const dupNameRes = await patchEventById(
+        makeJsonRequest(`http://localhost:3000/api/admin/events/${EVENT_ID}`, 'PATCH', {
+          juryCategories: [
+            { name: 'PBB', minScore: 0, maxScore: 100, sortOrder: 1 },
+            { name: 'PBB', minScore: 0, maxScore: 100, sortOrder: 2 },
+          ],
+        }),
+        { params: Promise.resolve({ id: EVENT_ID }) }
+      );
+      expect(dupNameRes.status).toBe(400);
+      expect(eventUpdateSpy).not.toHaveBeenCalled();
+
+      // Foreign category id -> 400 without mutating events
+      const foreignIdRes = await patchEventById(
+        makeJsonRequest(`http://localhost:3000/api/admin/events/${EVENT_ID}`, 'PATCH', {
+          juryCategories: [
+            { id: FOREIGN_CAT, name: 'PBB', minScore: 0, maxScore: 100, sortOrder: 1 },
+          ],
+        }),
+        { params: Promise.resolve({ id: EVENT_ID }) }
+      );
+      expect(foreignIdRes.status).toBe(400);
+      expect(eventUpdateSpy).not.toHaveBeenCalled();
+
+      // Name swap CAT_A ('PBB' -> 'Danton') & CAT_B ('Danton' -> 'PBB') parks temp names before final rename
+      const swapRes = await patchEventById(
+        makeJsonRequest(`http://localhost:3000/api/admin/events/${EVENT_ID}`, 'PATCH', {
+          juryCategories: [
+            { id: CAT_A, name: 'Danton', minScore: 0, maxScore: 100, sortOrder: 1 },
+            { id: CAT_B, name: 'PBB', minScore: 0, maxScore: 100, sortOrder: 2 },
+          ],
+        }),
+        { params: Promise.resolve({ id: EVENT_ID }) }
+      );
+      expect(swapRes.status).toBe(200);
+      expect(
+        juryUpdatePayloads.some(
+          (entry) =>
+            typeof entry.payload.name === 'string' &&
+            entry.payload.name.startsWith('__tmp_swap_')
+        )
+      ).toBe(true);
+      expect(juryUpdatePayloads.slice(-2)).toEqual([
+        {
+          id: CAT_A,
+          payload: { name: 'Danton', min_score: 0, max_score: 100, sort_order: 1 },
+        },
+        {
+          id: CAT_B,
+          payload: { name: 'PBB', min_score: 0, max_score: 100, sort_order: 2 },
+        },
+      ]);
     });
   });
 
@@ -607,6 +827,97 @@ describe('Admin CRUD & Upload APIs', () => {
         })
       );
     });
+
+    it('preserves omitted nullable fields on partial PATCH, rejects {} and unsafe photoUrl', async () => {
+      mockRequireAdminUser.mockResolvedValue(ADMIN_USER);
+
+      const emptyPatchRes = await patchContingentById(
+        makeJsonRequest(
+          `http://localhost:3000/api/admin/contingents/${CONTINGENT_ID}`,
+          'PATCH',
+          {}
+        ),
+        { params: Promise.resolve({ id: CONTINGENT_ID }) }
+      );
+      expect(emptyPatchRes.status).toBe(400);
+
+      const xssPhotoRes = await postContingent(
+        makeJsonRequest('http://localhost:3000/api/admin/contingents', 'POST', {
+          eventId: EVENT_ID,
+          division: 'SMP',
+          displayNumber: 1,
+          schoolName: 'SMPN 1 Bandung',
+          photoUrl: 'javascript:alert(1)',
+        })
+      );
+      expect(xssPhotoRes.status).toBe(400);
+
+      const xssPatchPhotoRes = await patchContingentById(
+        makeJsonRequest(
+          `http://localhost:3000/api/admin/contingents/${CONTINGENT_ID}`,
+          'PATCH',
+          { photoUrl: 'javascript:alert(1)' }
+        ),
+        { params: Promise.resolve({ id: CONTINGENT_ID }) }
+      );
+      expect(xssPatchPhotoRes.status).toBe(400);
+
+      const updateSpy = vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          select: vi.fn().mockReturnValue({
+            maybeSingle: vi.fn().mockResolvedValue({
+              data: {
+                id: CONTINGENT_ID,
+                event_id: EVENT_ID,
+                division: 'SMA',
+                display_number: 2,
+                school_name: 'SMAN 5 Bandung',
+                team_name: 'Bramasta Garuda',
+                origin_city: 'Kota Bandung',
+                photo_url: 'https://example.supabase.co/storage/v1/object/public/contingent-photos/a.jpg',
+              },
+              error: null,
+            }),
+          }),
+        }),
+      });
+
+      mockCreateAdminSupabase.mockReturnValue({
+        from: vi.fn((table: string) => {
+          if (table === 'contingents') {
+            return { update: updateSpy };
+          }
+          if (table === 'audit_logs') {
+            return { insert: vi.fn().mockResolvedValue({ error: null }) };
+          }
+          throw new Error(`Unexpected table: ${table}`);
+        }),
+      });
+
+      const partialPatchRes = await patchContingentById(
+        makeJsonRequest(
+          `http://localhost:3000/api/admin/contingents/${CONTINGENT_ID}`,
+          'PATCH',
+          { schoolName: 'SMAN 5 Bandung' }
+        ),
+        { params: Promise.resolve({ id: CONTINGENT_ID }) }
+      );
+
+      expect(partialPatchRes.status).toBe(200);
+      expect(updateSpy).toHaveBeenCalledWith({ school_name: 'SMAN 5 Bandung' });
+
+      // Explicit null clears team_name while leaving omitted origin_city/photo_url untouched
+      const clearTeamNameRes = await patchContingentById(
+        makeJsonRequest(
+          `http://localhost:3000/api/admin/contingents/${CONTINGENT_ID}`,
+          'PATCH',
+          { teamName: '' }
+        ),
+        { params: Promise.resolve({ id: CONTINGENT_ID }) }
+      );
+      expect(clearTeamNameRes.status).toBe(200);
+      expect(updateSpy).toHaveBeenLastCalledWith({ team_name: null });
+    });
   });
 
   describe('/api/admin/upload', () => {
@@ -644,6 +955,38 @@ describe('Admin CRUD & Upload APIs', () => {
       expect(mismatchRes.status).toBe(400);
     });
 
+    it('returns 404 when eventId does not exist in events before uploading to storage', async () => {
+      mockRequireAdminUser.mockResolvedValue(ADMIN_USER);
+
+      const uploadMock = vi.fn();
+      mockCreateAdminSupabase.mockReturnValue({
+        from: vi.fn((table: string) => {
+          expect(table).toBe('events');
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+              }),
+            }),
+          };
+        }),
+        storage: {
+          from: vi.fn(() => ({
+            upload: uploadMock,
+          })),
+        },
+      });
+
+      const jpegBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+      const form = new FormData();
+      form.append('eventId', EVENT_ID);
+      form.append('file', new File([jpegBytes], 'team.jpg', { type: 'image/jpeg' }));
+
+      const res = await postUpload(makeUploadRequest(form));
+      expect(res.status).toBe(404);
+      expect(uploadMock).not.toHaveBeenCalled();
+    });
+
     it('validates magic bytes and uploads JPEG/PNG/WebP under server-generated UUID path', async () => {
       mockRequireAdminUser.mockResolvedValue(ADMIN_USER);
 
@@ -653,6 +996,16 @@ describe('Admin CRUD & Upload APIs', () => {
       }));
 
       mockCreateAdminSupabase.mockReturnValue({
+        from: vi.fn((table: string) => {
+          expect(table).toBe('events');
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                maybeSingle: vi.fn().mockResolvedValue({ data: { id: EVENT_ID }, error: null }),
+              }),
+            }),
+          };
+        }),
         storage: {
           from: vi.fn((bucket: string) => {
             expect(bucket).toBe('contingent-photos');

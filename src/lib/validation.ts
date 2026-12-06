@@ -9,6 +9,32 @@ const optionalTrimmedText = (maxLength: number) =>
     .nullable()
     .transform((value) => (value && value.length > 0 ? value : null));
 
+const patchNullableTrimmedText = (maxLength: number) =>
+  z
+    .union([z.string().trim().max(maxLength), z.null()])
+    .optional()
+    .transform((value) => {
+      if (value === undefined) {
+        return undefined;
+      }
+      if (value === null || value.length === 0) {
+        return null;
+      }
+      return value;
+    });
+
+export function isSafePhotoUrl(value: string): boolean {
+  if (value.startsWith('/')) {
+    return !value.startsWith('//') && !/\s/.test(value);
+  }
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 export const freeVoteSchema = z.object({
   eventId: z.string().uuid(),
   voteCategoryId: z.string().uuid(),
@@ -95,7 +121,7 @@ export const createEventSchema = z
     votingStartAt: z.string().datetime({ offset: true }),
     votingEndAt: z.string().datetime({ offset: true }),
     isFrozen: z.boolean().optional().default(false),
-    votePrice: z.number().int().min(0).optional().default(2000),
+    votePrice: z.number().int().min(1).optional().default(2000),
     freeVoteEnabled: z.boolean().optional().default(true),
     paidVoteEnabled: z.boolean().optional().default(true),
     juryCount: z.number().int().min(1).max(10).optional().default(4),
@@ -133,7 +159,7 @@ export const updateEventSchema = z
     votingStartAt: z.string().datetime({ offset: true }).optional(),
     votingEndAt: z.string().datetime({ offset: true }).optional(),
     isFrozen: z.boolean().optional(),
-    votePrice: z.number().int().min(0).optional(),
+    votePrice: z.number().int().min(1).optional(),
     freeVoteEnabled: z.boolean().optional(),
     paidVoteEnabled: z.boolean().optional(),
     juryCount: z.number().int().min(1).max(10).optional(),
@@ -142,7 +168,7 @@ export const updateEventSchema = z
     juryCategories: z.array(juryCategoryInputSchema).min(1).optional(),
     voteCategories: z.array(voteCategoryInputSchema).optional(),
   })
-  .refine((value) => Object.keys(value).length > 0, {
+  .refine((value) => Object.values(value).some((v) => v !== undefined), {
     message: 'At least one field must be provided for update',
   })
   .refine(
@@ -177,7 +203,12 @@ export const createContingentSchema = z.object({
   schoolName: z.string().trim().min(1).max(150),
   teamName: optionalTrimmedText(150),
   originCity: optionalTrimmedText(100),
-  photoUrl: optionalTrimmedText(2048),
+  photoUrl: optionalTrimmedText(2048).refine(
+    (value) => value === null || isSafePhotoUrl(value),
+    {
+      message: 'photoUrl must be a valid http(s) URL or relative path starting with /',
+    }
+  ),
 });
 
 export const updateContingentSchema = z
@@ -185,11 +216,16 @@ export const updateContingentSchema = z
     division: divisionSchema.optional(),
     displayNumber: z.number().int().min(1).optional(),
     schoolName: z.string().trim().min(1).max(150).optional(),
-    teamName: optionalTrimmedText(150),
-    originCity: optionalTrimmedText(100),
-    photoUrl: optionalTrimmedText(2048),
+    teamName: patchNullableTrimmedText(150),
+    originCity: patchNullableTrimmedText(100),
+    photoUrl: patchNullableTrimmedText(2048).refine(
+      (value) => value === undefined || value === null || isSafePhotoUrl(value),
+      {
+        message: 'photoUrl must be a valid http(s) URL or relative path starting with /',
+      }
+    ),
   })
-  .refine((value) => Object.keys(value).length > 0, {
+  .refine((value) => Object.values(value).some((v) => v !== undefined), {
     message: 'At least one field must be provided for update',
   });
 
