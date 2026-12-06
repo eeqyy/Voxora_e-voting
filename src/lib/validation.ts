@@ -233,10 +233,18 @@ export const updateContingentSchema = z
     message: 'At least one field must be provided for update',
   });
 
+export const createPenaltySchema = z.object({
+  eventId: z.string().uuid(),
+  contingentId: z.string().uuid(),
+  reason: z.string().trim().min(1).max(200),
+  points: z.number().int().min(1).max(10000),
+});
+
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 export type CreateContingentInput = z.infer<typeof createContingentSchema>;
 export type UpdateContingentInput = z.infer<typeof updateContingentSchema>;
+export type CreatePenaltyInput = z.infer<typeof createPenaltySchema>;
 
 export interface DetectedImageType {
   mimeType: AllowedImageMimeType;
