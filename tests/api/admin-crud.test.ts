@@ -354,6 +354,15 @@ describe('Admin CRUD & Upload APIs', () => {
       };
 
       const auditInsertMock = vi.fn().mockResolvedValue({ error: null });
+      const rpcMock = vi.fn().mockResolvedValue({
+        data: {
+          ok: true,
+          event: updatedEvent,
+          jury_categories: [],
+          vote_categories: [],
+        },
+        error: null,
+      });
 
       mockCreateAdminSupabase.mockReturnValue({
         from: vi.fn((table: string) => {
@@ -364,22 +373,6 @@ describe('Admin CRUD & Upload APIs', () => {
                   maybeSingle: vi.fn().mockResolvedValue({ data: existingEvent, error: null }),
                 }),
               }),
-              update: vi.fn().mockReturnValue({
-                eq: vi.fn().mockReturnValue({
-                  select: vi.fn().mockReturnValue({
-                    single: vi.fn().mockResolvedValue({ data: updatedEvent, error: null }),
-                  }),
-                }),
-              }),
-            };
-          }
-          if (table === 'jury_categories' || table === 'vote_categories') {
-            return {
-              select: vi.fn().mockReturnValue({
-                eq: vi.fn().mockReturnValue({
-                  order: vi.fn().mockResolvedValue({ data: [], error: null }),
-                }),
-              }),
             };
           }
           if (table === 'audit_logs') {
@@ -387,6 +380,7 @@ describe('Admin CRUD & Upload APIs', () => {
           }
           throw new Error(`Unexpected table: ${table}`);
         }),
+        rpc: rpcMock,
       });
 
       const res = await patchEventById(
@@ -399,6 +393,16 @@ describe('Admin CRUD & Upload APIs', () => {
       );
 
       expect(res.status).toBe(200);
+      expect(rpcMock).toHaveBeenCalledWith('admin_update_event_and_categories', {
+        p_event_id: EVENT_ID,
+        p_event_patch: {
+          is_frozen: true,
+          is_jury_locked: true,
+          voting_end_at: '2026-12-10T20:00:00Z',
+        },
+        p_jury_sync: null,
+        p_vote_sync: null,
+      });
       const json = await res.json();
       expect(json.event.is_frozen).toBe(true);
       expect(json.event.is_jury_locked).toBe(true);
@@ -483,28 +487,21 @@ describe('Admin CRUD & Upload APIs', () => {
                   maybeSingle: vi.fn().mockResolvedValue({ data: existingEvent, error: null }),
                 }),
               }),
-              update: vi.fn().mockReturnValue({
-                eq: vi.fn().mockReturnValue({
-                  select: vi.fn().mockReturnValue({
-                    single: vi.fn().mockResolvedValue({ data: updatedEvent, error: null }),
-                  }),
-                }),
-              }),
-            };
-          }
-          if (table === 'jury_categories' || table === 'vote_categories') {
-            return {
-              select: vi.fn().mockReturnValue({
-                eq: vi.fn().mockReturnValue({
-                  order: vi.fn().mockResolvedValue({ data: [], error: null }),
-                }),
-              }),
             };
           }
           if (table === 'audit_logs') {
             return { insert: auditInsertMock };
           }
           throw new Error(`Unexpected table: ${table}`);
+        }),
+        rpc: vi.fn().mockResolvedValue({
+          data: {
+            ok: true,
+            event: updatedEvent,
+            jury_categories: [],
+            vote_categories: [],
+          },
+          error: null,
         }),
       });
 
@@ -523,7 +520,7 @@ describe('Admin CRUD & Upload APIs', () => {
       expect(actions).toContain('event.updated');
     });
 
-    it('validates duplicate/foreign category IDs and safely swaps category names without 23505 collisions', async () => {
+    it('uses two-pass category matching, invokes atomic RPC, and maps RPC errors cleanly', async () => {
       mockRequireAdminUser.mockResolvedValue(ADMIN_USER);
 
       const CAT_A = '20000000-0000-4000-8000-000000000001';
@@ -540,8 +537,18 @@ describe('Admin CRUD & Upload APIs', () => {
         is_jury_locked: false,
       };
 
-      const eventUpdateSpy = vi.fn();
-      const juryUpdatePayloads: Array<{ id: string; payload: Record<string, unknown> }> = [];
+      const rpcMock = vi.fn().mockResolvedValue({
+        data: {
+          ok: true,
+          event: existingEvent,
+          jury_categories: [
+            { id: 'cat-new', event_id: EVENT_ID, name: 'PBB', min_score: 0, max_score: 100, sort_order: 1 },
+            { id: CAT_A, event_id: EVENT_ID, name: 'Formasi', min_score: 0, max_score: 100, sort_order: 2 },
+          ],
+          vote_categories: [],
+        },
+        error: null,
+      });
 
       mockCreateAdminSupabase.mockReturnValue({
         from: vi.fn((table: string) => {
@@ -552,44 +559,17 @@ describe('Admin CRUD & Upload APIs', () => {
                   maybeSingle: vi.fn().mockResolvedValue({ data: existingEvent, error: null }),
                 }),
               }),
-              update: eventUpdateSpy,
             };
           }
           if (table === 'jury_categories') {
             return {
               select: vi.fn().mockReturnValue({
-                eq: vi.fn((col: string) => {
-                  if (col === 'event_id') {
-                    return {
-                      order: vi.fn().mockResolvedValue({ data: [], error: null }),
-                      then: (resolve: (val: unknown) => void) =>
-                        resolve({
-                          data: [
-                            { id: CAT_A, event_id: EVENT_ID, name: 'PBB', min_score: 0, max_score: 100, sort_order: 1 },
-                            { id: CAT_B, event_id: EVENT_ID, name: 'Danton', min_score: 0, max_score: 100, sort_order: 2 },
-                          ],
-                          error: null,
-                        }),
-                    };
-                  }
-                  return {};
-                }),
-              }),
-              update: vi.fn((payload: Record<string, unknown>) => ({
-                eq: vi.fn((_c: string, idVal: string) => ({
-                  eq: vi.fn().mockImplementation(async () => {
-                    juryUpdatePayloads.push({ id: idVal, payload });
-                    return { error: null };
-                  }),
-                })),
-              })),
-            };
-          }
-          if (table === 'vote_categories') {
-            return {
-              select: vi.fn().mockReturnValue({
-                eq: vi.fn().mockReturnValue({
-                  order: vi.fn().mockResolvedValue({ data: [], error: null }),
+                eq: vi.fn().mockResolvedValue({
+                  data: [
+                    { id: CAT_A, event_id: EVENT_ID, name: 'PBB', min_score: 0, max_score: 100, sort_order: 1 },
+                    { id: CAT_B, event_id: EVENT_ID, name: 'Danton', min_score: 0, max_score: 100, sort_order: 2 },
+                  ],
+                  error: null,
                 }),
               }),
             };
@@ -599,9 +579,10 @@ describe('Admin CRUD & Upload APIs', () => {
           }
           throw new Error(`Unexpected table: ${table}`);
         }),
+        rpc: rpcMock,
       });
 
-      // Duplicate name upfront -> 400 without mutating events
+      // Duplicate name upfront -> 400 without invoking RPC
       const dupNameRes = await patchEventById(
         makeJsonRequest(`http://localhost:3000/api/admin/events/${EVENT_ID}`, 'PATCH', {
           juryCategories: [
@@ -612,9 +593,9 @@ describe('Admin CRUD & Upload APIs', () => {
         { params: Promise.resolve({ id: EVENT_ID }) }
       );
       expect(dupNameRes.status).toBe(400);
-      expect(eventUpdateSpy).not.toHaveBeenCalled();
+      expect(rpcMock).not.toHaveBeenCalled();
 
-      // Foreign category id -> 400 without mutating events
+      // Foreign category id -> 400 without invoking RPC
       const foreignIdRes = await patchEventById(
         makeJsonRequest(`http://localhost:3000/api/admin/events/${EVENT_ID}`, 'PATCH', {
           juryCategories: [
@@ -624,36 +605,47 @@ describe('Admin CRUD & Upload APIs', () => {
         { params: Promise.resolve({ id: EVENT_ID }) }
       );
       expect(foreignIdRes.status).toBe(400);
-      expect(eventUpdateSpy).not.toHaveBeenCalled();
+      expect(rpcMock).not.toHaveBeenCalled();
 
-      // Name swap CAT_A ('PBB' -> 'Danton') & CAT_B ('Danton' -> 'PBB') parks temp names before final rename
-      const swapRes = await patchEventById(
+      // Two-pass matching: [{ name: 'PBB' }, { id: CAT_A, name: 'Formasi' }]
+      // Pass 1 claims CAT_A for 'Formasi'; Pass 2 inserts 'PBB' as new instead of double-matching CAT_A; CAT_B is deleted.
+      const twoPassRes = await patchEventById(
         makeJsonRequest(`http://localhost:3000/api/admin/events/${EVENT_ID}`, 'PATCH', {
           juryCategories: [
-            { id: CAT_A, name: 'Danton', minScore: 0, maxScore: 100, sortOrder: 1 },
-            { id: CAT_B, name: 'PBB', minScore: 0, maxScore: 100, sortOrder: 2 },
+            { name: 'PBB', minScore: 0, maxScore: 100, sortOrder: 1 },
+            { id: CAT_A, name: 'Formasi', minScore: 0, maxScore: 100, sortOrder: 2 },
           ],
         }),
         { params: Promise.resolve({ id: EVENT_ID }) }
       );
-      expect(swapRes.status).toBe(200);
-      expect(
-        juryUpdatePayloads.some(
-          (entry) =>
-            typeof entry.payload.name === 'string' &&
-            entry.payload.name.startsWith('__tmp_swap_')
-        )
-      ).toBe(true);
-      expect(juryUpdatePayloads.slice(-2)).toEqual([
-        {
-          id: CAT_A,
-          payload: { name: 'Danton', min_score: 0, max_score: 100, sort_order: 1 },
+      expect(twoPassRes.status).toBe(200);
+      expect(rpcMock).toHaveBeenCalledWith('admin_update_event_and_categories', {
+        p_event_id: EVENT_ID,
+        p_event_patch: {},
+        p_jury_sync: {
+          delete_ids: [CAT_B],
+          updates: [
+            { id: CAT_A, name: 'Formasi', min_score: 0, max_score: 100, sort_order: 2 },
+          ],
+          inserts: [
+            { name: 'PBB', min_score: 0, max_score: 100, sort_order: 1 },
+          ],
         },
-        {
-          id: CAT_B,
-          payload: { name: 'PBB', min_score: 0, max_score: 100, sort_order: 2 },
-        },
-      ]);
+        p_vote_sync: null,
+      });
+
+      // RPC PostgreSQL error (e.g. 23505) maps cleanly to HTTP 409
+      rpcMock.mockResolvedValueOnce({
+        data: null,
+        error: { code: '23505', message: 'duplicate key value violates unique constraint' },
+      });
+      const rpcConflictRes = await patchEventById(
+        makeJsonRequest(`http://localhost:3000/api/admin/events/${EVENT_ID}`, 'PATCH', {
+          slug: 'existing-slug',
+        }),
+        { params: Promise.resolve({ id: EVENT_ID }) }
+      );
+      expect(rpcConflictRes.status).toBe(409);
     });
   });
 

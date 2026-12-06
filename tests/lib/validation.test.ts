@@ -182,6 +182,10 @@ describe('Admin CRUD validation schemas', () => {
     ).toBe(false);
 
     expect(
+      updateContingentSchema.safeParse({ photoUrl: '/\\evil.com/x.png' }).success
+    ).toBe(false);
+
+    expect(
       updateContingentSchema.safeParse({ photoUrl: '/uploads/team.png' }).success
     ).toBe(true);
 

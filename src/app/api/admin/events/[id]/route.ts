@@ -86,33 +86,53 @@ async function prepareCategorySync<TInput extends { id?: string }>(
     existingRows.map((row) => [naturalKeyOfExisting(row), row])
   );
 
-  const matchedPairs: PreparedCategorySync<TInput>['matchedPairs'] = [];
-  const toInsert: PreparedCategorySync<TInput>['toInsert'] = [];
+  const matchedByIndex = new Map<number, ExistingCategoryRow>();
   const retainedIds = new Set<string>();
 
+  // Pass 1: Claim all explicitly targeted category IDs first
+  for (let index = 0; index < items.length; index++) {
+    const item = items[index];
+    if (item.id === undefined) {
+      continue;
+    }
+
+    const owned = existingById.get(item.id);
+    if (!owned) {
+      return {
+        ok: false,
+        response: NextResponse.json(
+          { error: `Category id ${item.id} does not belong to this event` },
+          { status: 400 }
+        ),
+      };
+    }
+
+    retainedIds.add(owned.id);
+    matchedByIndex.set(index, owned);
+  }
+
+  // Pass 2: Match id-less items by natural key only against remaining unretained rows
+  const toInsert: PreparedCategorySync<TInput>['toInsert'] = [];
   for (let index = 0; index < items.length; index++) {
     const item = items[index];
     if (item.id !== undefined) {
-      const owned = existingById.get(item.id);
-      if (!owned) {
-        return {
-          ok: false,
-          response: NextResponse.json(
-            { error: `Category id ${item.id} does not belong to this event` },
-            { status: 400 }
-          ),
-        };
-      }
-      retainedIds.add(owned.id);
-      matchedPairs.push({ item, index, existing: owned });
+      continue;
+    }
+
+    const byKey = existingByKey.get(naturalKeyOfInput(item));
+    if (byKey && !retainedIds.has(byKey.id)) {
+      retainedIds.add(byKey.id);
+      matchedByIndex.set(index, byKey);
     } else {
-      const byKey = existingByKey.get(naturalKeyOfInput(item));
-      if (byKey && !retainedIds.has(byKey.id)) {
-        retainedIds.add(byKey.id);
-        matchedPairs.push({ item, index, existing: byKey });
-      } else {
-        toInsert.push({ item, index });
-      }
+      toInsert.push({ item, index });
+    }
+  }
+
+  const matchedPairs: PreparedCategorySync<TInput>['matchedPairs'] = [];
+  for (let index = 0; index < items.length; index++) {
+    const existingRow = matchedByIndex.get(index);
+    if (existingRow) {
+      matchedPairs.push({ item: items[index], index, existing: existingRow });
     }
   }
 
@@ -126,86 +146,18 @@ async function prepareCategorySync<TInput extends { id?: string }>(
   };
 }
 
-async function applyCategorySync<TInput extends { id?: string }>(
-  adminSupabase: AdminSupabaseClient,
-  table: 'jury_categories' | 'vote_categories',
-  eventId: string,
+function toCategorySyncRpcPayload<TInput extends { id?: string }>(
   plan: PreparedCategorySync<TInput>,
-  naturalKeyOfExisting: (row: ExistingCategoryRow) => string,
-  naturalKeyOfInput: (item: TInput) => string,
   toDbPayload: (item: TInput, index: number) => Record<string, unknown>
 ) {
-  if (plan.toDeleteIds.length > 0) {
-    const { error: deleteError } = await adminSupabase
-      .from(table)
-      .delete()
-      .eq('event_id', eventId)
-      .in('id', plan.toDeleteIds);
-
-    if (deleteError) {
-      return { error: deleteError };
-    }
-  }
-
-  // Park any retained row whose current natural key collides with another row's target key
-  const targetKeys = new Map<string, string>();
-  for (const pair of plan.matchedPairs) {
-    targetKeys.set(naturalKeyOfInput(pair.item), pair.existing.id);
-  }
-  for (const insertItem of plan.toInsert) {
-    targetKeys.set(naturalKeyOfInput(insertItem.item), '__new__');
-  }
-
-  for (const pair of plan.matchedPairs) {
-    const currentKey = naturalKeyOfExisting(pair.existing);
-    const nextKey = naturalKeyOfInput(pair.item);
-    const keyClaimedBy = targetKeys.get(currentKey);
-    if (
-      currentKey !== nextKey &&
-      keyClaimedBy !== undefined &&
-      keyClaimedBy !== pair.existing.id
-    ) {
-      const tempName = `__tmp_swap_${pair.existing.id}_${crypto.randomUUID().slice(0, 8)}`;
-      const { error: tempError } = await adminSupabase
-        .from(table)
-        .update({ name: tempName })
-        .eq('id', pair.existing.id)
-        .eq('event_id', eventId);
-
-      if (tempError) {
-        return { error: tempError };
-      }
-    }
-  }
-
-  for (const pair of plan.matchedPairs) {
-    const payload = toDbPayload(pair.item, pair.index);
-    const { error: updateError } = await adminSupabase
-      .from(table)
-      .update(payload)
-      .eq('id', pair.existing.id)
-      .eq('event_id', eventId);
-
-    if (updateError) {
-      return { error: updateError };
-    }
-  }
-
-  if (plan.toInsert.length > 0) {
-    const insertRows = plan.toInsert.map(({ item, index }) => ({
-      event_id: eventId,
+  return {
+    delete_ids: plan.toDeleteIds,
+    updates: plan.matchedPairs.map(({ item, index, existing }) => ({
+      id: existing.id,
       ...toDbPayload(item, index),
-    }));
-    const { error: insertError } = await adminSupabase
-      .from(table)
-      .insert(insertRows);
-
-    if (insertError) {
-      return { error: insertError };
-    }
-  }
-
-  return { error: null };
+    })),
+    inserts: plan.toInsert.map(({ item, index }) => toDbPayload(item, index)),
+  };
 }
 
 export async function GET(_request: Request, { params }: RouteContext) {
@@ -407,88 +359,64 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   }
   if (input.isJuryLocked !== undefined) eventPatch.is_jury_locked = input.isJuryLocked;
 
-  let updatedEvent = existingEvent;
-  if (Object.keys(eventPatch).length > 0) {
-    const { data, error: updateError } = await adminSupabase
-      .from('events')
-      .update(eventPatch)
-      .eq('id', idCheck.id)
-      .select('*')
-      .single();
+  const jurySyncPayload =
+    juryPlan && juryPlan.ok
+      ? toCategorySyncRpcPayload(juryPlan.plan, (cat, index) => ({
+          name: cat.name,
+          min_score: cat.minScore,
+          max_score: cat.maxScore,
+          sort_order: cat.sortOrder ?? index + 1,
+        }))
+      : null;
 
-    if (updateError || !data) {
-      return mapPostgresError(
-        updateError ?? { message: 'Failed to update event' },
-        'Event slug already exists'
-      );
+  const voteSyncPayload =
+    votePlan && votePlan.ok
+      ? toCategorySyncRpcPayload(votePlan.plan, (cat, index) => ({
+          division: cat.division,
+          name: cat.name,
+          sort_order: cat.sortOrder ?? index + 1,
+        }))
+      : null;
+
+  const { data: rpcData, error: rpcError } = await adminSupabase.rpc(
+    'admin_update_event_and_categories',
+    {
+      p_event_id: idCheck.id,
+      p_event_patch: eventPatch,
+      p_jury_sync: jurySyncPayload,
+      p_vote_sync: voteSyncPayload,
     }
-    updatedEvent = data;
-  }
+  );
 
-  if (juryPlan && juryPlan.ok) {
-    const { error: syncJuryError } = await applyCategorySync(
-      adminSupabase,
-      'jury_categories',
-      idCheck.id,
-      juryPlan.plan,
-      (row) => String(row.name),
-      (cat) => cat.name,
-      (cat, index) => ({
-        name: cat.name,
-        min_score: cat.minScore,
-        max_score: cat.maxScore,
-        sort_order: cat.sortOrder ?? index + 1,
-      })
+  if (rpcError) {
+    return mapPostgresError(
+      rpcError,
+      'Duplicate slug or category name in event'
     );
-    if (syncJuryError) {
-      return mapPostgresError(
-        syncJuryError,
-        'Duplicate jury category name in event'
-      );
-    }
   }
 
-  if (votePlan && votePlan.ok) {
-    const { error: syncVoteError } = await applyCategorySync(
-      adminSupabase,
-      'vote_categories',
-      idCheck.id,
-      votePlan.plan,
-      (row) => `${String(row.division)}:${String(row.name)}`,
-      (cat) => `${cat.division}:${cat.name}`,
-      (cat, index) => ({
-        division: cat.division,
-        name: cat.name,
-        sort_order: cat.sortOrder ?? index + 1,
-      })
+  const rpcResult = rpcData as {
+    ok: boolean;
+    code?: string;
+    message?: string;
+    event?: Record<string, unknown>;
+    jury_categories?: unknown[];
+    vote_categories?: unknown[];
+  } | null;
+
+  if (!rpcResult || !rpcResult.ok || !rpcResult.event) {
+    if (rpcResult?.code === 'EVENT_NOT_FOUND') {
+      return NextResponse.json({ error: 'Event not found' }, { status: 404 });
+    }
+    return NextResponse.json(
+      { error: rpcResult?.message || 'Failed to update event' },
+      { status: 500 }
     );
-    if (syncVoteError) {
-      return mapPostgresError(
-        syncVoteError,
-        'Duplicate vote category name in event division'
-      );
-    }
   }
 
-  const [juryRes, voteRes] = await Promise.all([
-    adminSupabase
-      .from('jury_categories')
-      .select('*')
-      .eq('event_id', idCheck.id)
-      .order('sort_order', { ascending: true }),
-    adminSupabase
-      .from('vote_categories')
-      .select('*')
-      .eq('event_id', idCheck.id)
-      .order('sort_order', { ascending: true }),
-  ]);
-
-  if (juryRes.error) {
-    return mapPostgresError(juryRes.error);
-  }
-  if (voteRes.error) {
-    return mapPostgresError(voteRes.error);
-  }
+  const updatedEvent = rpcResult.event;
+  const juryCategories = rpcResult.jury_categories ?? [];
+  const voteCategories = rpcResult.vote_categories ?? [];
 
   const ipAddress = extractClientIp(request);
   const auditEntries: AdminAuditEntry[] = [];
@@ -580,8 +508,8 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
   return NextResponse.json({
     event: updatedEvent,
-    juryCategories: juryRes.data ?? [],
-    voteCategories: voteRes.data ?? [],
+    juryCategories,
+    voteCategories,
   });
 }
 

@@ -25,7 +25,11 @@ const patchNullableTrimmedText = (maxLength: number) =>
 
 export function isSafePhotoUrl(value: string): boolean {
   if (value.startsWith('/')) {
-    return !value.startsWith('//') && !/\s/.test(value);
+    return (
+      !value.startsWith('//') &&
+      !value.startsWith('/\\') &&
+      !/\s/.test(value)
+    );
   }
   try {
     const parsed = new URL(value);
