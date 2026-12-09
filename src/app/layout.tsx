@@ -18,8 +18,8 @@ const plusJakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: 'Garuda Arena | E-Voting & Klasemen Resmi LKBB Paskibra',
-    template: '%s | Garuda Arena LKBB',
+    default: 'Voxora | E-Voting & Klasemen Resmi LKBB Paskibra',
+    template: '%s | Voxora',
   },
   description:
     'Platform E-Voting Publik Hybrid (SMP & SMA), Papan Klasemen Panggung 16:9 Real-Time, dan Rekap Penilaian Juri Lomba Paskibra.',

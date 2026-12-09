@@ -157,7 +157,7 @@ function makeSamplePayload(): PublicLeaderboardPayload {
   };
 }
 
-describe('Garuda Arena UI Redesign Interactive Controls', () => {
+describe('Voxora UI Redesign Interactive Controls', () => {
   beforeEach(() => {
     installMemoryStorage();
     document.documentElement.removeAttribute('data-theme');

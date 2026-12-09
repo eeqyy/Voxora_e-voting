@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   Tv,
 } from 'lucide-react';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { createBrowserSupabase } from '@/lib/supabase/client';
 import type { EventConfig } from '@/types/domain';
@@ -60,10 +61,10 @@ export function AdminNavBar({
           <div className="flex min-w-0 items-center gap-3">
             <Link
               href="/"
-              aria-label="Ke beranda publik Garuda Arena"
-              className="bib-plate h-10 w-10 shrink-0 text-sm shadow-sm"
+              aria-label="Ke beranda publik Voxora"
+              className="flex h-10 w-11 shrink-0 items-center justify-center rounded-[10px] border border-rule bg-white text-[#014AAD] shadow-xs transition-transform duration-[160ms] hover:scale-[1.03]"
             >
-              GA
+              <BrandLogo className="h-5 w-auto" />
             </Link>
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-muted">

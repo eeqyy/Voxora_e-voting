@@ -11,7 +11,7 @@ interface BrandLogoProps {
 export function BrandLogo({
   className = 'h-7 w-auto',
   decorative = true,
-  label = 'Logo Garuda Arena',
+  label = 'Logo Voxora',
 }: BrandLogoProps) {
   return (
     <svg

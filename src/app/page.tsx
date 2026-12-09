@@ -52,7 +52,7 @@ export default async function HomePage() {
                 E-Voting &amp; Klasemen Resmi LKBB
               </span>
               <span className="font-chunky block truncate text-base font-extrabold tracking-tight text-ink sm:text-lg">
-                Garuda Arena
+                Voxora
               </span>
             </span>
           </Link>
@@ -101,7 +101,7 @@ export default async function HomePage() {
                   Portal E-Voting &amp; Penilaian Juri Lomba Paskibra
                 </span>
                 <h1 className="text-3xl font-black tracking-[-0.025em] text-white sm:text-5xl">
-                  Garuda Arena LKBB
+                  Voxora
                 </h1>
                 <p className="text-base leading-relaxed text-blue-100 sm:text-lg">
                   Sistem pemungutan suara tribun kategori SMP &amp; SMA, layar klasemen
@@ -482,7 +482,7 @@ export default async function HomePage() {
             </span>
             <div>
               <p className="font-chunky text-sm font-extrabold text-ink">
-                Garuda Arena LKBB
+                Voxora
               </p>
               <p className="mt-0.5 text-xs text-muted">
                 Sistem E-Voting Publik Hybrid &amp; Rekapitulasi Juri Paskibra (SMP &amp; SMA)

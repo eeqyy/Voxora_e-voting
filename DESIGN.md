@@ -1,4 +1,4 @@
-# Design System: Garuda Cobalt Burst (Pure Cobalt Arena)
+# Design System: Voxora (Pure Cobalt Burst)
 
 Direction for **E-Voting & Penilaian Juri LKBB Paskibra (SMP & SMA)**, anchored on the official asymmetric ray-burst logo (`#014AAD`) with a zero-gold monochromatic Cobalt-to-Ice palette and chunky geometric display typography.
 

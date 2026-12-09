@@ -65,7 +65,7 @@ export default async function AdminLoginPage({ searchParams }: AdminLoginPagePro
               </span>
 
               <h2 className="text-2xl font-extrabold leading-tight text-white sm:text-3xl">
-                Ruang Kendali Garuda Arena LKBB
+                Ruang Kendali Voxora
               </h2>
 
               <p className="text-sm leading-relaxed text-blue-100">
@@ -118,7 +118,7 @@ export default async function AdminLoginPage({ searchParams }: AdminLoginPagePro
 
       <footer className="border-t border-rule bg-plate py-4">
         <div className="container flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-          <span>Garuda Arena LKBB · Akses Terproteksi RLS &amp; Audit Log</span>
+          <span>Voxora · Akses Terproteksi RLS &amp; Audit Log</span>
           <Link href="/" className="font-semibold text-ink-2 hover:text-accent">
             Halaman Voting Publik
           </Link>

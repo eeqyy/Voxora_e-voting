@@ -1,4 +1,4 @@
-# Garuda Arena LKBB: E-Voting Publik Hybrid & Penilaian Juri Paskibra
+# Voxora: E-Voting Publik Hybrid & Penilaian Juri Paskibra
 
 Aplikasi web **Next.js 15 (App Router)** untuk pemungutan suara publik hybrid (1x suara gratis via Google OAuth + dukungan suara berbayar Midtrans QRIS), layar klasemen panggung 16:9 real-time, serta sistem rekapitulasi penilaian dewan juri internal untuk **Lomba Keterampilan Baris-Berbaris (LKBB) Paskibra** dengan pemisahan ketat jenjang **SMP** dan **SMA**.
 
@@ -205,4 +205,4 @@ npm test           # Jalankan seluruh suite pengujian Vitest
 ## Dokumentasi Tambahan
 
 - [PRD & Spesifikasi Sistem](docs/prd-e-voting-lomba-paskibra.md)
-- [Sistem Desain Garuda Cobalt Burst](DESIGN.md)
+- [Sistem Desain Voxora Cobalt Burst](DESIGN.md)

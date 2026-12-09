@@ -577,7 +577,7 @@ export function AdminDashboardWorkspace({
 
       <footer className="mt-8 border-t border-rule bg-plate py-4">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 text-xs text-muted">
-          <span>Ruang Kendali Utama Garuda Arena · Seluruh perubahan terekam di Audit Log</span>
+          <span>Ruang Kendali Utama Voxora · Seluruh perubahan terekam di Audit Log</span>
           <Link href="/admin/scoring" className="font-semibold text-ink-2 hover:text-accent">
             Meja Skor Juri
           </Link>

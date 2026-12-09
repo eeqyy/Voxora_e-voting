@@ -15,7 +15,7 @@ export default function NotFoundPage() {
             <span className="flex h-9 w-10 items-center justify-center rounded-[9px] border border-rule bg-white text-[#014AAD]">
               <BrandLogo className="h-5 w-auto" />
             </span>
-            <span className="font-chunky font-extrabold">Garuda Arena</span>
+            <span className="font-chunky font-extrabold">Voxora</span>
           </Link>
           <nav aria-label="Preferensi tampilan">
             <ThemeToggle compact />
@@ -49,7 +49,7 @@ export default function NotFoundPage() {
 
       <footer className="border-t border-rule bg-plate py-4">
         <div className="container text-center text-xs text-muted">
-          Garuda Arena LKBB · Portal E-Voting &amp; Penilaian Juri Paskibra
+          Voxora · Portal E-Voting &amp; Penilaian Juri Paskibra
         </div>
       </footer>
     </div>
