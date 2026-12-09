@@ -13,7 +13,7 @@ import { BrandLogo } from '@/components/ui/BrandLogo';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
 import { SpotlightCard } from '@/components/ui/SpotlightCard';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
-import { HomeLiveHero } from '@/components/voting/HomeLiveHero';
+import { HomeLiveHero } from '@/components/home/HomeLiveHero';
 import { fetchActivePublicEvents } from '@/lib/public-event-data';
 import { computeVotingCountdown, formatRupiah } from '@/lib/voting-display';
 

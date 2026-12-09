@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans, Unbounded } from 'next/font/google';
-import './globals.css';
+import '@/styles/globals.css';
 
 const unbounded = Unbounded({
   subsets: ['latin'],

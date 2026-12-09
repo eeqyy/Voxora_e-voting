@@ -2,12 +2,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
-import { HomeLiveHero } from '@/components/voting/HomeLiveHero';
+import { HomeLiveHero } from '@/components/home/HomeLiveHero';
 import { PublicVotingClient } from '@/components/voting/PublicVotingClient';
 import { StageLeaderboardClient } from '@/components/leaderboard/StageLeaderboardClient';
 import { JurySlotForm } from '@/components/admin/scoring/JurySlotForm';
 import { JuryRankingsView } from '@/components/admin/scoring/JuryRankingsView';
-import { AdminLoginForm } from '@/app/admin/login/AdminLoginForm';
+import { AdminLoginForm } from '@/components/admin/AdminLoginForm';
 import type { PublicLeaderboardPayload } from '@/lib/public-event-data';
 import type { Contingent, EventConfig, JuryCategory } from '@/types/domain';
 

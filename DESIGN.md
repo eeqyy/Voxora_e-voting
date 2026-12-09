@@ -15,6 +15,6 @@ Direction for **E-Voting & Penilaian Juri LKBB Paskibra (SMP & SMA)**, anchored 
 - **Light / Dark Theme Toggle:** Daylight Porcelain (`#F4F8FD`) serves outdoor field spectators under sunlight, while Midnight Cobalt (`#040B1A`) serves indoor stage operators and evening sessions.
 - **Motion (`MOTION 2`):** Lightweight `IntersectionObserver` scroll-reveal (`240ms`), pointer-tracked card spotlight, and `160-220ms` button press/hover transitions, all disabled automatically under `prefers-reduced-motion: reduce`.
 
-## Core Tokens (`src/app/tokens.css`)
+## Core Tokens (`src/styles/tokens.css`)
 - **Light (`:root`, `[data-theme="light"]`):** Paper `#F4F8FD`, Recessed `#E7F0FB`, Plate `#FFFFFF`, Ink `#06152D`, Brand Cobalt `#014AAD`, Deep Cobalt `#00337C`, Ice Sky `#0284C7`.
 - **Dark (`[data-theme="dark"]`, `[data-surface="night-pour"]`):** Paper `#040B1A`, Recessed `#091631`, Plate `#0B1A38`, Ink `#F2F7FF`, Brand Cobalt `#1E6BF1`, Bright Sky `#38BDF8`.

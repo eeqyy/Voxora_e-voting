@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { requireAdminUser } from '@/lib/auth/admin-guard';
 import { sanitizeRedirectPath } from '@/lib/auth/redirect';
-import { AdminLoginForm } from './AdminLoginForm';
+import { AdminLoginForm } from '@/components/admin/AdminLoginForm';
 
 export const dynamic = 'force-dynamic';
 
