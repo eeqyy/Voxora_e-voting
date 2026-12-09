@@ -1026,7 +1026,7 @@ describe('Public Hybrid Voting APIs & Midtrans Webhook', () => {
         ['c2', 220],
         ['c1', 50],
       ]);
-      expect(body.tickerMessages).toEqual(['Budi mendukung SMAN 2 (+10 suara) — "Gas!"']);
+      expect(body.tickerMessages).toEqual(['Budi mendukung SMAN 2 (+10 suara): "Gas!"']);
     });
   });
 });

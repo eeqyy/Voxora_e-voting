@@ -45,7 +45,11 @@ const ACTOR_OPTIONS: Array<{ value: ActorTypeFilter; label: string }> = [
   { value: 'webhook', label: 'Webhook QRIS' },
 ];
 
-const ACTION_PRESETS: Array<{ label: string; action: string; actorType?: ActorTypeFilter }> = [
+const ACTION_PRESETS: Array<{
+  label: string;
+  action: string;
+  actorType?: ActorTypeFilter;
+}> = [
   { label: 'Semua Aksi', action: '', actorType: 'all' },
   { label: 'Aktivitas Juri', action: 'JURY', actorType: 'admin' },
   { label: 'Vote Gratis', action: 'CAST_FREE_VOTE', actorType: 'voter' },
@@ -96,8 +100,7 @@ function summarizeMetadata(metadata: Record<string, unknown> | null | undefined)
   return entries
     .slice(0, 4)
     .map(([key, val]) => {
-      const text =
-        typeof val === 'object' ? JSON.stringify(val) : String(val);
+      const text = typeof val === 'object' ? JSON.stringify(val) : String(val);
       return `${key}: ${text}`;
     })
     .join(', ');
@@ -265,7 +268,7 @@ export function AdminAuditWorkspace({
   const totalCount = data?.totalCount ?? 0;
 
   return (
-    <div className="min-h-dvh bg-paper text-ink pb-12">
+    <div className="flex min-h-dvh flex-col bg-paper text-ink">
       <AdminNavBar
         adminDisplayName={adminDisplayName}
         title="Audit Log & Ekspor Berita Acara"
@@ -277,13 +280,13 @@ export function AdminAuditWorkspace({
         isRefreshing={status === 'loading'}
       />
 
-      <main className="mx-auto max-w-6xl space-y-5 px-4 pt-5">
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 py-6">
         {/* State 1: Loading */}
         {status === 'loading' ? (
           <section aria-label="Memuat log audit dan opsi ekspor" className="space-y-4">
-            <div className="h-36 motion-safe:animate-pulse border-[3px] border-rule bg-plate" />
-            <div className="h-28 motion-safe:animate-pulse border-[3px] border-rule bg-plate" />
-            <div className="h-72 motion-safe:animate-pulse border-[3px] border-rule bg-plate" />
+            <div className="h-36 rounded-[14px] border border-rule bg-plate motion-safe:animate-pulse" />
+            <div className="h-28 rounded-[14px] border border-rule bg-plate motion-safe:animate-pulse" />
+            <div className="h-72 rounded-[14px] border border-rule bg-plate motion-safe:animate-pulse" />
           </section>
         ) : null}
 
@@ -291,16 +294,16 @@ export function AdminAuditWorkspace({
         {status === 'error' ? (
           <section
             role="alert"
-            className="card border-error p-6 space-y-4"
+            className="card space-y-4 border-error/50 p-6"
             aria-labelledby="audit-error-title"
           >
             <div className="flex items-start gap-3">
               <AlertTriangle
-                className="h-6 w-6 shrink-0 text-error mt-0.5"
+                className="mt-0.5 h-6 w-6 shrink-0 text-error"
                 aria-hidden="true"
               />
               <div className="space-y-1">
-                <h2 id="audit-error-title" className="text-lg text-ink">
+                <h2 id="audit-error-title" className="text-lg font-extrabold text-ink">
                   Gagal Memuat Audit Log
                 </h2>
                 <p className="text-sm text-ink-2">
@@ -308,11 +311,7 @@ export function AdminAuditWorkspace({
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={triggerReload}
-              className="btn btn--primary min-h-[44px] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
-            >
+            <button type="button" onClick={triggerReload} className="btn btn--primary">
               Coba Lagi
             </button>
           </section>
@@ -320,17 +319,18 @@ export function AdminAuditWorkspace({
 
         {/* State 3a: Empty - No Events */}
         {status === 'ready' && data && !currentEvent ? (
-          <section className="card p-6 space-y-4" aria-labelledby="audit-no-event-title">
-            <h2 id="audit-no-event-title" className="text-lg text-ink">
+          <section
+            className="card space-y-4 p-6"
+            aria-labelledby="audit-no-event-title"
+          >
+            <h2 id="audit-no-event-title" className="text-xl font-extrabold text-ink">
               Belum Ada Event Terdaftar
             </h2>
             <p className="text-sm text-ink-2">
-              Buat event terlebih dahulu di Dashboard Admin Utama untuk melihat log aktivitas dan mengekspor Berita Acara.
+              Buat event terlebih dahulu di Dashboard Admin Utama untuk melihat log
+              aktivitas dan mengekspor Berita Acara.
             </p>
-            <Link
-              href="/admin"
-              className="btn btn--primary min-h-[44px] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
-            >
+            <Link href="/admin" className="btn btn--primary">
               Buka Dashboard Admin
             </Link>
           </section>
@@ -340,24 +340,31 @@ export function AdminAuditWorkspace({
         {status === 'ready' && data && currentEvent ? (
           <div className="space-y-5">
             {/* Berita Acara Export Panel */}
-            <section className="card p-5 space-y-4" aria-labelledby="export-panel-heading">
-              <div className="border-b-2 border-ink pb-3">
-                <h2 id="export-panel-heading" className="text-lg text-ink">
+            <section className="card space-y-4 p-5" aria-labelledby="export-panel-heading">
+              <div className="border-b border-rule pb-3">
+                <h2 id="export-panel-heading" className="text-lg font-extrabold text-ink">
                   Ekspor Berita Acara Resmi
                 </h2>
                 <p className="text-sm text-ink-2">
-                  Setiap pengunduhan dokumen PDF maupun Excel dicatat ke dalam audit log event {currentEvent.name}.
+                  Setiap pengunduhan dokumen PDF maupun Excel dicatat otomatis ke dalam
+                  audit log event {currentEvent.name}.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                <div className="border-2 border-ink bg-paper p-4 space-y-3">
-                  <div className="flex items-start gap-2">
-                    <FileText className="h-5 w-5 shrink-0 text-ink mt-0.5" aria-hidden="true" />
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="space-y-3.5 rounded-[14px] border border-rule bg-paper p-4">
+                  <div className="flex items-start gap-2.5">
+                    <FileText
+                      className="mt-0.5 h-5 w-5 shrink-0 text-accent"
+                      aria-hidden="true"
+                    />
                     <div>
-                      <h3 className="text-base text-ink">Berita Acara Nilai Juri</h3>
-                      <p className="text-xs text-ink-2">
-                        Memisahkan divisi SMP dan SMA, nilai per slot juri, penalti, nilai akhir, juara kategori, dan blok tanda tangan.
+                      <h3 className="text-base font-extrabold text-ink">
+                        Berita Acara Nilai Juri
+                      </h3>
+                      <p className="text-xs leading-relaxed text-ink-2">
+                        Memisahkan divisi SMP dan SMA, nilai per slot juri, penalti, nilai
+                        akhir, juara kategori, dan kolom tanda tangan resmi.
                       </p>
                     </div>
                   </div>
@@ -366,7 +373,7 @@ export function AdminAuditWorkspace({
                       href={`/api/admin/export?eventId=${encodeURIComponent(
                         currentEvent.id
                       )}&scope=jury&format=pdf`}
-                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 border-2 border-ink bg-accent px-3 py-2 text-xs font-medium text-accent-ink hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px"
+                      className="btn btn--primary flex-1 text-xs"
                     >
                       <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>Unduh PDF Juri</span>
@@ -375,7 +382,7 @@ export function AdminAuditWorkspace({
                       href={`/api/admin/export?eventId=${encodeURIComponent(
                         currentEvent.id
                       )}&scope=jury&format=xlsx`}
-                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 border-2 border-ink bg-paper-2 px-3 py-2 text-xs font-medium text-ink hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px"
+                      className="btn btn--secondary flex-1 text-xs"
                     >
                       <FileSpreadsheet className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>Unduh Excel Juri</span>
@@ -383,13 +390,19 @@ export function AdminAuditWorkspace({
                   </div>
                 </div>
 
-                <div className="border-2 border-ink bg-paper p-4 space-y-3">
-                  <div className="flex items-start gap-2">
-                    <FileSpreadsheet className="h-5 w-5 shrink-0 text-ink mt-0.5" aria-hidden="true" />
+                <div className="space-y-3.5 rounded-[14px] border border-rule bg-paper p-4">
+                  <div className="flex items-start gap-2.5">
+                    <FileSpreadsheet
+                      className="mt-0.5 h-5 w-5 shrink-0 text-accent"
+                      aria-hidden="true"
+                    />
                     <div>
-                      <h3 className="text-base text-ink">Berita Acara Voting Publik</h3>
-                      <p className="text-xs text-ink-2">
-                        Rekap suara gratis Google vs berbayar QRIS per kategori SMP/SMA serta daftar transaksi LATE_PAID untuk refund.
+                      <h3 className="text-base font-extrabold text-ink">
+                        Berita Acara Voting Publik
+                      </h3>
+                      <p className="text-xs leading-relaxed text-ink-2">
+                        Rekap suara gratis Google dan berbayar QRIS per kategori SMP/SMA
+                        serta lampiran transaksi LATE_PAID untuk refund.
                       </p>
                     </div>
                   </div>
@@ -398,7 +411,7 @@ export function AdminAuditWorkspace({
                       href={`/api/admin/export?eventId=${encodeURIComponent(
                         currentEvent.id
                       )}&scope=voting&format=pdf`}
-                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 border-2 border-ink bg-paper-2 px-3 py-2 text-xs font-medium text-ink hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px"
+                      className="btn btn--primary flex-1 text-xs"
                     >
                       <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>Unduh PDF Voting</span>
@@ -407,7 +420,7 @@ export function AdminAuditWorkspace({
                       href={`/api/admin/export?eventId=${encodeURIComponent(
                         currentEvent.id
                       )}&scope=voting&format=xlsx`}
-                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 border-2 border-ink bg-paper-2 px-3 py-2 text-xs font-medium text-ink hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px"
+                      className="btn btn--secondary flex-1 text-xs"
                     >
                       <FileSpreadsheet className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>Unduh Excel Voting</span>
@@ -418,15 +431,18 @@ export function AdminAuditWorkspace({
             </section>
 
             {/* Audit Log Filter Panel */}
-            <section className="card p-5 space-y-4" aria-labelledby="audit-filter-heading">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-3">
+            <section className="card space-y-4 p-5" aria-labelledby="audit-filter-heading">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
                 <div className="flex items-center gap-2">
-                  <Filter className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  <h2 id="audit-filter-heading" className="text-lg text-ink">
+                  <Filter className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
+                  <h2
+                    id="audit-filter-heading"
+                    className="text-lg font-extrabold text-ink"
+                  >
                     Filter Jejak Audit
                   </h2>
                 </div>
-                <span className="figure text-sm text-ink-2">
+                <span className="figure rounded-[6px] bg-paper-2 px-2.5 py-1 text-xs font-bold text-ink-2">
                   Total Catatan: {totalCount}
                 </span>
               </div>
@@ -435,7 +451,7 @@ export function AdminAuditWorkspace({
               <div
                 role="group"
                 aria-label="Filter tipe aktor"
-                className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                className="grid grid-cols-2 gap-2 rounded-[12px] bg-paper-2 p-1.5 sm:grid-cols-4"
               >
                 {ACTOR_OPTIONS.map((option) => {
                   const selected = activeActorType === option.value;
@@ -445,10 +461,10 @@ export function AdminAuditWorkspace({
                       type="button"
                       aria-pressed={selected}
                       onClick={() => updateUrlParams({ actorType: option.value })}
-                      className={`min-h-[44px] border-2 border-ink px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px ${
+                      className={`min-h-[42px] rounded-[9px] px-3 py-2 text-xs font-bold transition-colors ${
                         selected
-                          ? 'bg-ink text-plate-ink'
-                          : 'bg-paper-2 text-ink hover:bg-paper-3'
+                          ? 'bg-accent text-accent-ink shadow-sm'
+                          : 'text-ink-2 hover:bg-paper-3 hover:text-ink'
                       }`}
                     >
                       {option.label}
@@ -473,10 +489,10 @@ export function AdminAuditWorkspace({
                           actorType: preset.actorType ?? activeActorType,
                         })
                       }
-                      className={`min-h-[44px] border-2 border-ink px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 ${
+                      className={`min-h-[38px] rounded-[8px] border px-3 py-1.5 text-xs font-semibold transition-colors ${
                         isCurrent
-                          ? 'bg-accent text-accent-ink'
-                          : 'bg-paper text-ink hover:bg-paper-2'
+                          ? 'border-accent bg-accent-soft text-accent'
+                          : 'border-rule bg-paper text-ink-2 hover:border-accent hover:text-ink'
                       }`}
                     >
                       {preset.label}
@@ -497,13 +513,10 @@ export function AdminAuditWorkspace({
                     value={actionDraft}
                     onChange={(e) => setActionDraft(e.target.value)}
                     placeholder="Cari aksi (misalnya JURY, VOTE, LATE_PAID, event.freeze)..."
-                    className="min-h-[44px] w-full border-2 border-ink bg-paper-2 px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                    className="min-h-[44px] w-full rounded-[10px] border border-rule bg-paper px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-accent"
                   />
                 </div>
-                <button
-                  type="submit"
-                  className="btn btn--primary min-h-[44px] px-4 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
-                >
+                <button type="submit" className="btn btn--primary px-4">
                   <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Cari</span>
                 </button>
@@ -514,7 +527,7 @@ export function AdminAuditWorkspace({
                       setActionDraft('');
                       updateUrlParams({ actorType: 'all', action: '' });
                     }}
-                    className="btn btn--secondary min-h-[44px] px-3 text-xs normal-case focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                    className="btn btn--secondary px-3.5 text-xs"
                   >
                     Reset Filter
                   </button>
@@ -523,12 +536,12 @@ export function AdminAuditWorkspace({
             </section>
 
             {/* Audit Log Table or Empty State */}
-            <section className="card p-5 space-y-4" aria-labelledby="audit-table-heading">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-3">
-                <h2 id="audit-table-heading" className="text-lg text-ink">
+            <section className="card space-y-4 p-5" aria-labelledby="audit-table-heading">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
+                <h2 id="audit-table-heading" className="text-lg font-extrabold text-ink">
                   Riwayat Aktivitas Tercatat
                 </h2>
-                <span className="figure text-xs text-ink-2">
+                <span className="figure text-xs font-semibold text-ink-2">
                   {logs.length > 0
                     ? `Menampilkan ${offset + 1}–${offset + logs.length} dari ${totalCount} baris`
                     : `Menampilkan 0 dari ${totalCount} baris`}
@@ -536,8 +549,8 @@ export function AdminAuditWorkspace({
               </div>
 
               {logs.length === 0 ? (
-                <div className="border-2 border-rule bg-paper p-5 space-y-3">
-                  <p className="text-sm font-medium text-ink">
+                <div className="space-y-3 rounded-[12px] border border-dashed border-rule bg-paper p-5">
+                  <p className="text-sm font-bold text-ink">
                     Tidak ada catatan audit yang cocok dengan filter saat ini.
                   </p>
                   <p className="text-sm text-ink-2">
@@ -549,48 +562,49 @@ export function AdminAuditWorkspace({
                       setActionDraft('');
                       updateUrlParams({ actorType: 'all', action: '' });
                     }}
-                    className="btn btn--secondary min-h-[44px] normal-case focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                    className="btn btn--secondary"
                   >
                     Tampilkan Semua Catatan
                   </button>
                 </div>
               ) : (
-                <div className="overflow-x-auto border-2 border-ink bg-paper">
+                <div className="overflow-x-auto rounded-[12px] border border-rule bg-paper">
                   <table className="w-full border-collapse text-left text-sm">
                     <thead>
-                      <tr className="border-b-2 border-ink bg-paper-2">
-                        <th className="px-3 py-2.5 text-xs font-medium text-ink-2">Waktu</th>
-                        <th className="px-3 py-2.5 text-xs font-medium text-ink-2">Aktor</th>
-                        <th className="px-3 py-2.5 text-xs font-medium text-ink-2">Aksi</th>
-                        <th className="px-3 py-2.5 text-xs font-medium text-ink-2">Entitas</th>
-                        <th className="px-3 py-2.5 text-xs font-medium text-ink-2">Ringkasan Detail</th>
-                        <th className="px-3 py-2.5 text-xs font-medium text-ink-2">Alamat IP</th>
+                      <tr className="border-b border-rule bg-paper-2 text-xs font-bold text-ink-2">
+                        <th className="px-3.5 py-3">Waktu</th>
+                        <th className="px-3.5 py-3">Aktor</th>
+                        <th className="px-3.5 py-3">Aksi</th>
+                        <th className="px-3.5 py-3">Entitas</th>
+                        <th className="px-3.5 py-3">Ringkasan Detail</th>
+                        <th className="px-3.5 py-3">Alamat IP</th>
                       </tr>
                     </thead>
                     <tbody>
                       {logs.map((log) => (
-                        <tr key={log.id} className="border-b border-rule align-top">
-                          <td className="figure whitespace-nowrap px-3 py-2.5 text-xs text-ink-2">
+                        <tr
+                          key={log.id}
+                          className="border-b border-rule align-top last:border-b-0 odd:bg-plate even:bg-paper"
+                        >
+                          <td className="figure whitespace-nowrap px-3.5 py-3 text-xs text-ink-2">
                             {formatDateTimeId(log.created_at)}
                           </td>
-                          <td className="px-3 py-2.5">
-                            <span className="inline-block border border-ink bg-paper-2 px-2 py-0.5 text-xs font-medium text-ink">
+                          <td className="px-3.5 py-3">
+                            <span className="inline-block rounded-[6px] bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
                               {actorLabel(log.actor_type)}
                             </span>
                           </td>
-                          <td className="px-3 py-2.5 font-medium text-ink">
-                            {log.action}
-                          </td>
-                          <td className="px-3 py-2.5 text-xs text-ink-2">
+                          <td className="px-3.5 py-3 font-bold text-ink">{log.action}</td>
+                          <td className="px-3.5 py-3 text-xs text-ink-2">
                             <span>{log.entity_type}</span>
                             <span className="figure block text-muted">
                               {log.entity_id.slice(0, 14)}
                             </span>
                           </td>
-                          <td className="px-3 py-2.5 text-xs text-ink-2 max-w-md break-words">
+                          <td className="max-w-md break-words px-3.5 py-3 text-xs text-ink-2">
                             {summarizeMetadata(log.metadata)}
                           </td>
-                          <td className="figure px-3 py-2.5 text-xs text-ink-2">
+                          <td className="figure px-3.5 py-3 text-xs text-ink-2">
                             {log.ip_address ?? '-'}
                           </td>
                         </tr>
@@ -601,8 +615,8 @@ export function AdminAuditWorkspace({
               )}
 
               {totalCount > AUDIT_PAGE_LIMIT || offset > 0 ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-ink pt-3">
-                  <span className="figure text-xs text-ink-2">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-3">
+                  <span className="figure text-xs font-semibold text-ink-2">
                     Halaman {Math.floor(offset / AUDIT_PAGE_LIMIT) + 1} dari{' '}
                     {Math.max(1, Math.ceil(totalCount / AUDIT_PAGE_LIMIT))}
                   </span>
@@ -613,7 +627,7 @@ export function AdminAuditWorkspace({
                       onClick={() =>
                         setOffset((prev) => Math.max(0, prev - AUDIT_PAGE_LIMIT))
                       }
-                      className="btn btn--secondary min-h-[44px] px-3 text-xs normal-case disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                      className="btn btn--secondary min-h-[40px] px-3.5 text-xs"
                     >
                       Sebelumnya
                     </button>
@@ -621,7 +635,7 @@ export function AdminAuditWorkspace({
                       type="button"
                       disabled={offset + AUDIT_PAGE_LIMIT >= totalCount}
                       onClick={() => setOffset((prev) => prev + AUDIT_PAGE_LIMIT)}
-                      className="btn btn--secondary min-h-[44px] px-3 text-xs normal-case disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                      className="btn btn--secondary min-h-[40px] px-3.5 text-xs"
                     >
                       Berikutnya
                     </button>
@@ -632,6 +646,15 @@ export function AdminAuditWorkspace({
           </div>
         ) : null}
       </main>
+
+      <footer className="mt-8 border-t border-rule bg-plate py-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 text-xs text-muted">
+          <span>Audit Log Imutabel · Ekspor Berita Acara PDF &amp; Excel</span>
+          <Link href="/admin" className="font-semibold text-ink-2 hover:text-accent">
+            Kontrol Event
+          </Link>
+        </div>
+      </footer>
     </div>
   );
 }

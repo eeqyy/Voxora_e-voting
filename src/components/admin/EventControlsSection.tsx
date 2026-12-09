@@ -94,7 +94,6 @@ export function EventControlsSection({
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
   const prevEventIdRef = useRef(event.id);
 
-  // Create new event inline disclosure
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [newName, setNewName] = useState('');
   const [newSlug, setNewSlug] = useState('');
@@ -282,78 +281,94 @@ export function EventControlsSection({
   return (
     <div className="space-y-6">
       {/* Real metrics summary row */}
-      <section aria-label="Ringkasan status event" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="border-[3px] border-ink bg-plate p-4">
-          <p className="text-xs font-medium text-ink-2">Total Pasukan</p>
-          <p className="figure mt-1 text-2xl text-ink">{totalContingents}</p>
+      <section
+        aria-label="Ringkasan status event"
+        className="grid grid-cols-2 gap-3.5 lg:grid-cols-4"
+      >
+        <div className="card p-4">
+          <p className="text-xs font-bold tracking-wide text-muted">Total Pasukan</p>
+          <p className="figure mt-1 text-3xl font-extrabold text-ink">
+            {totalContingents}
+          </p>
         </div>
 
-        <div className="border-[3px] border-ink bg-plate p-4">
-          <p className="text-xs font-medium text-ink-2">Total Vote Sah</p>
-          <p className="figure mt-1 text-2xl text-ink">{totalValidVotes}</p>
+        <div className="card border-accent/35 p-4">
+          <p className="text-xs font-bold tracking-wide text-accent">Total Vote Sah</p>
+          <p className="figure mt-1 text-3xl font-extrabold text-ink">
+            {totalValidVotes}
+          </p>
         </div>
 
-        <div className="border-[3px] border-ink bg-plate p-4">
-          <p className="text-xs font-medium text-ink-2">Tarif Vote QRIS</p>
-          <p className="figure mt-1 text-2xl text-ink">{formatRupiah(event.vote_price)}</p>
+        <div className="card p-4">
+          <p className="text-xs font-bold tracking-wide text-muted">Tarif Vote QRIS</p>
+          <p className="figure mt-1 text-3xl font-extrabold text-ink">
+            {formatRupiah(event.vote_price)}
+          </p>
         </div>
 
-        <div className="border-[3px] border-ink bg-plate p-4">
-          <p className="text-xs font-medium text-ink-2">Transaksi LATE_PAID</p>
-          <p className={`figure mt-1 text-2xl ${latePaidCount > 0 ? 'text-error' : 'text-ink'}`}>
+        <div className="card p-4">
+          <p className="text-xs font-bold tracking-wide text-muted">
+            Transaksi LATE_PAID
+          </p>
+          <p
+            className={`figure mt-1 text-3xl font-extrabold ${
+              latePaidCount > 0 ? 'text-error' : 'text-ink'
+            }`}
+          >
             {latePaidCount}
           </p>
         </div>
       </section>
 
       {/* Quick Export Bar */}
-      <section className="card p-5 space-y-3" aria-labelledby="quick-export-heading">
+      <section className="card space-y-3.5 p-5" aria-labelledby="quick-export-heading">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 id="quick-export-heading" className="text-lg text-ink">
+            <h2 id="quick-export-heading" className="text-lg font-extrabold text-ink">
               Unduh Berita Acara Resmi
             </h2>
             <p className="text-sm text-ink-2">
-              Dokumen hasil penilaian dewan juri dan rekapitulasi voting publik untuk event {event.name}.
+              Dokumen hasil penilaian dewan juri dan rekapitulasi voting publik untuk
+              event {event.name}.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setShowCreateForm((prev) => !prev)}
-            className="btn btn--secondary min-h-[44px] px-3 text-xs normal-case hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px"
+            className="btn btn--secondary px-3.5 text-xs"
           >
             <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{showCreateForm ? 'Tutup Form Event Baru' : 'Buat Event Baru'}</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           <a
             href={`/api/admin/export?eventId=${encodeURIComponent(event.id)}&scope=jury&format=pdf`}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 border-2 border-ink bg-paper-2 px-3 py-2 text-xs font-medium text-ink hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] border border-rule bg-paper-2 px-3 py-2 text-xs font-bold text-ink transition-colors hover:border-accent hover:bg-paper-3"
           >
-            <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <Download className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
             <span>Nilai Juri (PDF)</span>
           </a>
           <a
             href={`/api/admin/export?eventId=${encodeURIComponent(event.id)}&scope=jury&format=xlsx`}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 border-2 border-ink bg-paper-2 px-3 py-2 text-xs font-medium text-ink hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] border border-rule bg-paper-2 px-3 py-2 text-xs font-bold text-ink transition-colors hover:border-accent hover:bg-paper-3"
           >
-            <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <Download className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
             <span>Nilai Juri (Excel)</span>
           </a>
           <a
             href={`/api/admin/export?eventId=${encodeURIComponent(event.id)}&scope=voting&format=pdf`}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 border-2 border-ink bg-paper-2 px-3 py-2 text-xs font-medium text-ink hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] border border-rule bg-paper-2 px-3 py-2 text-xs font-bold text-ink transition-colors hover:border-accent hover:bg-paper-3"
           >
-            <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <Download className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
             <span>Voting Publik (PDF)</span>
           </a>
           <a
             href={`/api/admin/export?eventId=${encodeURIComponent(event.id)}&scope=voting&format=xlsx`}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 border-2 border-ink bg-paper-2 px-3 py-2 text-xs font-medium text-ink hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] border border-rule bg-paper-2 px-3 py-2 text-xs font-bold text-ink transition-colors hover:border-accent hover:bg-paper-3"
           >
-            <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <Download className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
             <span>Voting &amp; Refund (Excel)</span>
           </a>
         </div>
@@ -361,17 +376,17 @@ export function EventControlsSection({
 
       {/* Inline Create Event Form */}
       {showCreateForm ? (
-        <section className="card p-5 space-y-4" aria-labelledby="create-event-heading">
-          <h2 id="create-event-heading" className="text-lg text-ink">
+        <section className="card space-y-4 p-5" aria-labelledby="create-event-heading">
+          <h2 id="create-event-heading" className="text-lg font-extrabold text-ink">
             Buat Event Lomba Baru
           </h2>
 
           {createError ? (
             <div
               role="alert"
-              className="flex items-start gap-2 border-2 border-error bg-paper p-3 text-sm text-error"
+              className="flex items-start gap-2 rounded-[10px] border border-error/50 bg-paper-2 p-3 text-sm text-error"
             >
-              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{createError}</span>
             </div>
           ) : null}
@@ -379,7 +394,10 @@ export function EventControlsSection({
           <form onSubmit={handleCreateEvent} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1">
-                <label htmlFor="new-event-name" className="block text-sm font-medium text-ink">
+                <label
+                  htmlFor="new-event-name"
+                  className="block text-sm font-bold text-ink"
+                >
                   Nama Event
                 </label>
                 <input
@@ -395,12 +413,15 @@ export function EventControlsSection({
                     }
                   }}
                   placeholder="LKBB Garuda Nusantara 2026"
-                  className="min-h-[44px] w-full border-2 border-ink bg-paper-2 px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                  className="min-h-[44px] w-full rounded-[10px] border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-accent"
                 />
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="new-event-slug" className="block text-sm font-medium text-ink">
+                <label
+                  htmlFor="new-event-slug"
+                  className="block text-sm font-bold text-ink"
+                >
                   Slug URL
                 </label>
                 <input
@@ -413,12 +434,15 @@ export function EventControlsSection({
                     setNewSlug(e.target.value.toLowerCase());
                   }}
                   placeholder="lkbb-garuda-2026"
-                  className="min-h-[44px] w-full border-2 border-ink bg-paper-2 px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                  className="min-h-[44px] w-full rounded-[10px] border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-accent"
                 />
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="new-event-start" className="block text-sm font-medium text-ink">
+                <label
+                  htmlFor="new-event-start"
+                  className="block text-sm font-bold text-ink"
+                >
                   Waktu Buka Voting
                 </label>
                 <input
@@ -427,12 +451,15 @@ export function EventControlsSection({
                   required
                   value={newStartLocal}
                   onChange={(e) => setNewStartLocal(e.target.value)}
-                  className="min-h-[44px] w-full border-2 border-ink bg-paper-2 px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                  className="min-h-[44px] w-full rounded-[10px] border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-accent"
                 />
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="new-event-end" className="block text-sm font-medium text-ink">
+                <label
+                  htmlFor="new-event-end"
+                  className="block text-sm font-bold text-ink"
+                >
                   Waktu Tutup Voting
                 </label>
                 <input
@@ -441,12 +468,15 @@ export function EventControlsSection({
                   required
                   value={newEndLocal}
                   onChange={(e) => setNewEndLocal(e.target.value)}
-                  className="min-h-[44px] w-full border-2 border-ink bg-paper-2 px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                  className="min-h-[44px] w-full rounded-[10px] border border-rule bg-paper px-3 py-2 text-sm text-ink focus:border-accent"
                 />
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="new-event-price" className="block text-sm font-medium text-ink">
+                <label
+                  htmlFor="new-event-price"
+                  className="block text-sm font-bold text-ink"
+                >
                   Harga 1 Vote QRIS (IDR)
                 </label>
                 <input
@@ -457,12 +487,15 @@ export function EventControlsSection({
                   required
                   value={newVotePrice}
                   onChange={(e) => setNewVotePrice(e.target.value)}
-                  className="figure min-h-[44px] w-full border-2 border-ink bg-paper-2 px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                  className="figure min-h-[44px] w-full rounded-[10px] border border-rule bg-paper px-3 py-2 text-sm font-bold text-ink focus:border-accent"
                 />
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="new-event-jury" className="block text-sm font-medium text-ink">
+                <label
+                  htmlFor="new-event-jury"
+                  className="block text-sm font-bold text-ink"
+                >
                   Jumlah Slot Juri (1 sampai 10)
                 </label>
                 <input
@@ -474,7 +507,7 @@ export function EventControlsSection({
                   required
                   value={newJuryCount}
                   onChange={(e) => setNewJuryCount(e.target.value)}
-                  className="figure min-h-[44px] w-full border-2 border-ink bg-paper-2 px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                  className="figure min-h-[44px] w-full rounded-[10px] border border-rule bg-paper px-3 py-2 text-sm font-bold text-ink focus:border-accent"
                 />
               </div>
             </div>
@@ -483,7 +516,7 @@ export function EventControlsSection({
               <button
                 type="submit"
                 disabled={isCreating}
-                className="btn btn--primary min-h-[44px] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-55"
+                className="btn btn--primary"
               >
                 <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{isCreating ? 'Menyimpan...' : 'Buat Event'}</span>
@@ -491,7 +524,7 @@ export function EventControlsSection({
               <button
                 type="button"
                 onClick={() => setShowCreateForm(false)}
-                className="btn btn--secondary min-h-[44px] normal-case focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                className="btn btn--secondary"
               >
                 Batal
               </button>
@@ -501,13 +534,14 @@ export function EventControlsSection({
       ) : null}
 
       {/* Main Event Controls Form */}
-      <section className="card p-5 space-y-5" aria-labelledby="event-controls-heading">
-        <div className="border-b-2 border-ink pb-3">
-          <h2 id="event-controls-heading" className="text-lg text-ink">
+      <section className="card space-y-5 p-5" aria-labelledby="event-controls-heading">
+        <div className="border-b border-rule pb-3">
+          <h2 id="event-controls-heading" className="text-lg font-extrabold text-ink">
             Kontrol Operasional Event
           </h2>
           <p className="text-sm text-ink-2">
-            Atur Mode Freeze, kunci nilai juri, status vote gratis/QRIS, jadwal voting, dan jumlah juri.
+            Atur Mode Freeze, kunci nilai juri, status vote gratis/QRIS, jadwal voting,
+            dan jumlah juri.
           </p>
         </div>
 
@@ -515,12 +549,14 @@ export function EventControlsSection({
           {/* Status Toggle Grid */}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div
-              className={`flex min-h-[56px] items-center justify-between gap-3 border-2 border-ink px-4 py-3 transition-colors ${
-                isFrozen ? 'bg-accent text-accent-ink' : 'bg-paper-2 text-ink'
+              className={`flex min-h-[60px] items-center justify-between gap-3 rounded-[12px] border px-4 py-3 transition-colors ${
+                isFrozen
+                  ? 'border-accent bg-accent text-accent-ink shadow-sm'
+                  : 'border-rule bg-paper text-ink'
               }`}
             >
               <div>
-                <p id="switch-freeze-label" className="text-sm font-medium">
+                <p id="switch-freeze-label" className="text-sm font-bold">
                   Mode Freeze Leaderboard
                 </p>
                 <p className={`text-xs ${isFrozen ? 'text-accent-ink' : 'text-ink-2'}`}>
@@ -533,28 +569,34 @@ export function EventControlsSection({
                 aria-checked={isFrozen}
                 aria-labelledby="switch-freeze-label"
                 onClick={() => setIsFrozen((prev) => !prev)}
-                className="figure min-h-[44px] shrink-0 whitespace-nowrap border-2 border-ink bg-plate px-3 py-1.5 text-xs text-ink hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px"
+                className="figure min-h-[40px] shrink-0 whitespace-nowrap rounded-[8px] border border-rule bg-plate px-3 py-1.5 text-xs font-bold text-ink hover:bg-paper-2"
               >
                 {isFrozen ? 'Aktif' : 'Nonaktif'}
               </button>
             </div>
 
             <div
-              className={`flex min-h-[56px] items-center justify-between gap-3 border-2 border-ink px-4 py-3 transition-colors ${
-                isJuryLocked ? 'bg-accent text-accent-ink' : 'bg-paper-2 text-ink'
+              className={`flex min-h-[60px] items-center justify-between gap-3 rounded-[12px] border px-4 py-3 transition-colors ${
+                isJuryLocked
+                  ? 'border-accent bg-accent text-accent-ink shadow-sm'
+                  : 'border-rule bg-paper text-ink'
               }`}
             >
               <div className="flex items-start gap-2">
                 {isJuryLocked ? (
-                  <Lock className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 ) : (
-                  <Unlock className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <Unlock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 )}
                 <div>
-                  <p id="switch-jury-lock-label" className="text-sm font-medium">
+                  <p id="switch-jury-lock-label" className="text-sm font-bold">
                     Kunci Nilai Dewan Juri
                   </p>
-                  <p className={`text-xs ${isJuryLocked ? 'text-accent-ink' : 'text-ink-2'}`}>
+                  <p
+                    className={`text-xs ${
+                      isJuryLocked ? 'text-accent-ink' : 'text-ink-2'
+                    }`}
+                  >
                     Cegah perubahan nilai dan penalti setelah finalisasi
                   </p>
                 </div>
@@ -565,15 +607,15 @@ export function EventControlsSection({
                 aria-checked={isJuryLocked}
                 aria-labelledby="switch-jury-lock-label"
                 onClick={() => setIsJuryLocked((prev) => !prev)}
-                className="figure min-h-[44px] shrink-0 whitespace-nowrap border-2 border-ink bg-plate px-3 py-1.5 text-xs text-ink hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px"
+                className="figure min-h-[40px] shrink-0 whitespace-nowrap rounded-[8px] border border-rule bg-plate px-3 py-1.5 text-xs font-bold text-ink hover:bg-paper-2"
               >
                 {isJuryLocked ? 'Terkunci' : 'Terbuka'}
               </button>
             </div>
 
-            <div className="flex min-h-[56px] items-center justify-between gap-3 border-2 border-ink bg-paper-2 px-4 py-3 text-ink">
+            <div className="flex min-h-[60px] items-center justify-between gap-3 rounded-[12px] border border-rule bg-paper px-4 py-3 text-ink">
               <div>
-                <p id="switch-free-vote-label" className="text-sm font-medium">
+                <p id="switch-free-vote-label" className="text-sm font-bold">
                   Vote Gratis (Google Login)
                 </p>
                 <p className="text-xs text-ink-2">
@@ -586,19 +628,23 @@ export function EventControlsSection({
                 aria-checked={freeVoteEnabled}
                 aria-labelledby="switch-free-vote-label"
                 onClick={() => setFreeVoteEnabled((prev) => !prev)}
-                className="figure min-h-[44px] shrink-0 whitespace-nowrap border-2 border-ink bg-plate px-3 py-1.5 text-xs text-ink hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px"
+                className={`figure min-h-[40px] shrink-0 whitespace-nowrap rounded-[8px] border px-3 py-1.5 text-xs font-bold ${
+                  freeVoteEnabled
+                    ? 'border-accent bg-accent-soft text-accent'
+                    : 'border-rule bg-plate text-ink-2'
+                }`}
               >
                 {freeVoteEnabled ? 'Dibuka' : 'Ditutup'}
               </button>
             </div>
 
-            <div className="flex min-h-[56px] items-center justify-between gap-3 border-2 border-ink bg-paper-2 px-4 py-3 text-ink">
+            <div className="flex min-h-[60px] items-center justify-between gap-3 rounded-[12px] border border-rule bg-paper px-4 py-3 text-ink">
               <div>
-                <p id="switch-paid-vote-label" className="text-sm font-medium">
+                <p id="switch-paid-vote-label" className="text-sm font-bold">
                   Vote Berbayar (QRIS)
                 </p>
                 <p className="text-xs text-ink-2">
-                  Dukungan suara berbayar tanpa batas per transaksi
+                  Dukungan suara berbayar hingga 100 suara per transaksi
                 </p>
               </div>
               <button
@@ -607,21 +653,29 @@ export function EventControlsSection({
                 aria-checked={paidVoteEnabled}
                 aria-labelledby="switch-paid-vote-label"
                 onClick={() => setPaidVoteEnabled((prev) => !prev)}
-                className="figure min-h-[44px] shrink-0 whitespace-nowrap border-2 border-ink bg-plate px-3 py-1.5 text-xs text-ink hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px"
+                className={`figure min-h-[40px] shrink-0 whitespace-nowrap rounded-[8px] border px-3 py-1.5 text-xs font-bold ${
+                  paidVoteEnabled
+                    ? 'border-accent bg-accent-soft text-accent'
+                    : 'border-rule bg-plate text-ink-2'
+                }`}
               >
                 {paidVoteEnabled ? 'Dibuka' : 'Ditutup'}
               </button>
             </div>
 
-            <div className="flex min-h-[56px] items-center justify-between gap-3 border-2 border-ink bg-paper-2 px-4 py-3 text-ink md:col-span-2">
+            <div className="flex min-h-[60px] items-center justify-between gap-3 rounded-[12px] border border-rule bg-paper px-4 py-3 text-ink md:col-span-2">
               <div className="flex items-start gap-2">
-                <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <ShieldAlert
+                  className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                  aria-hidden="true"
+                />
                 <div>
-                  <p id="switch-active-label" className="text-sm font-medium">
+                  <p id="switch-active-label" className="text-sm font-bold">
                     Status Event Aktif
                   </p>
                   <p className="text-xs text-ink-2">
-                    Jika nonaktif, halaman publik tidak menerima vote baru dan transaksi terlambat masuk LATE_PAID
+                    Jika nonaktif, halaman publik tidak menerima vote baru dan transaksi
+                    terlambat masuk LATE_PAID
                   </p>
                 </div>
               </div>
@@ -631,7 +685,11 @@ export function EventControlsSection({
                 aria-checked={isActive}
                 aria-labelledby="switch-active-label"
                 onClick={() => setIsActive((prev) => !prev)}
-                className="figure min-h-[44px] shrink-0 whitespace-nowrap border-2 border-ink bg-plate px-3 py-1.5 text-xs text-ink hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px"
+                className={`figure min-h-[40px] shrink-0 whitespace-nowrap rounded-[8px] border px-3 py-1.5 text-xs font-bold ${
+                  isActive
+                    ? 'border-accent bg-accent-soft text-accent'
+                    : 'border-rule bg-plate text-ink-2'
+                }`}
               >
                 {isActive ? 'Aktif' : 'Nonaktif'}
               </button>
@@ -641,7 +699,10 @@ export function EventControlsSection({
           {/* Schedule, Price, and Jury Config */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1 sm:col-span-2">
-              <label htmlFor="ctrl-event-name" className="block text-sm font-medium text-ink">
+              <label
+                htmlFor="ctrl-event-name"
+                className="block text-sm font-bold text-ink"
+              >
                 Nama Event
               </label>
               <input
@@ -650,12 +711,15 @@ export function EventControlsSection({
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="min-h-[44px] w-full border-2 border-ink bg-paper-2 px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                className="min-h-[44px] w-full rounded-[10px] border border-rule bg-paper px-3.5 py-2 text-sm text-ink focus:border-accent"
               />
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="ctrl-start-at" className="block text-sm font-medium text-ink">
+              <label
+                htmlFor="ctrl-start-at"
+                className="block text-sm font-bold text-ink"
+              >
                 Waktu Buka Voting
               </label>
               <input
@@ -664,12 +728,12 @@ export function EventControlsSection({
                 required
                 value={votingStartLocal}
                 onChange={(e) => setVotingStartLocal(e.target.value)}
-                className="min-h-[44px] w-full border-2 border-ink bg-paper-2 px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                className="min-h-[44px] w-full rounded-[10px] border border-rule bg-paper px-3.5 py-2 text-sm text-ink focus:border-accent"
               />
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="ctrl-end-at" className="block text-sm font-medium text-ink">
+              <label htmlFor="ctrl-end-at" className="block text-sm font-bold text-ink">
                 Waktu Tutup Voting
               </label>
               <input
@@ -678,12 +742,15 @@ export function EventControlsSection({
                 required
                 value={votingEndLocal}
                 onChange={(e) => setVotingEndLocal(e.target.value)}
-                className="min-h-[44px] w-full border-2 border-ink bg-paper-2 px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                className="min-h-[44px] w-full rounded-[10px] border border-rule bg-paper px-3.5 py-2 text-sm text-ink focus:border-accent"
               />
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="ctrl-vote-price" className="block text-sm font-medium text-ink">
+              <label
+                htmlFor="ctrl-vote-price"
+                className="block text-sm font-bold text-ink"
+              >
                 Harga 1 Vote QRIS (IDR)
               </label>
               <input
@@ -694,12 +761,15 @@ export function EventControlsSection({
                 required
                 value={votePrice}
                 onChange={(e) => setVotePrice(e.target.value)}
-                className="figure min-h-[44px] w-full border-2 border-ink bg-paper-2 px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                className="figure min-h-[44px] w-full rounded-[10px] border border-rule bg-paper px-3.5 py-2 text-sm font-bold text-ink focus:border-accent"
               />
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="ctrl-jury-count" className="block text-sm font-medium text-ink">
+              <label
+                htmlFor="ctrl-jury-count"
+                className="block text-sm font-bold text-ink"
+              >
                 Jumlah Slot Juri (1 sampai 10)
               </label>
               <input
@@ -713,20 +783,20 @@ export function EventControlsSection({
                 onChange={(e) =>
                   handleJuryCountChange(Number.parseInt(e.target.value || '1', 10))
                 }
-                className="figure min-h-[44px] w-full border-2 border-ink bg-paper-2 px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                className="figure min-h-[44px] w-full rounded-[10px] border border-rule bg-paper px-3.5 py-2 text-sm font-bold text-ink focus:border-accent"
               />
             </div>
           </div>
 
           {/* Jury Slot Labels */}
-          <div className="space-y-2 border-t border-rule pt-4">
-            <p className="text-sm font-medium text-ink">Label Slot Dewan Juri</p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="space-y-2.5 border-t border-rule pt-4">
+            <p className="text-sm font-bold text-ink">Label Slot Dewan Juri</p>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {jurySlotLabels.map((label, idx) => (
                 <div key={idx} className="space-y-1">
                   <label
                     htmlFor={`slot-label-${idx + 1}`}
-                    className="block text-xs text-ink-2"
+                    className="block text-xs font-semibold text-muted"
                   >
                     Slot {idx + 1}
                   </label>
@@ -740,7 +810,7 @@ export function EventControlsSection({
                       next[idx] = e.target.value;
                       setJurySlotLabels(next);
                     }}
-                    className="min-h-[44px] w-full border-2 border-ink bg-paper-2 px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                    className="min-h-[44px] w-full rounded-[10px] border border-rule bg-paper px-3 py-2 text-sm font-semibold text-ink focus:border-accent"
                   />
                 </div>
               ))}
@@ -750,9 +820,9 @@ export function EventControlsSection({
           {saveError ? (
             <div
               role="alert"
-              className="flex items-start gap-2 border-2 border-error bg-paper p-3 text-sm text-error"
+              className="flex items-start gap-2 rounded-[10px] border border-error/50 bg-paper-2 p-3 text-sm font-medium text-error"
             >
-              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{saveError}</span>
             </div>
           ) : null}
@@ -760,19 +830,15 @@ export function EventControlsSection({
           {saveSuccess ? (
             <div
               role="status"
-              className="flex items-start gap-2 border-2 border-success bg-paper p-3 text-sm text-success"
+              className="flex items-start gap-2 rounded-[10px] border border-success/50 bg-paper-2 p-3 text-sm font-medium text-success"
             >
-              <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{saveSuccess}</span>
             </div>
           ) : null}
 
           <div>
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="btn btn--primary min-h-[44px] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-55"
-            >
+            <button type="submit" disabled={isSaving} className="btn btn--primary">
               <Save className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{isSaving ? 'Menyimpan...' : 'Simpan Pengaturan Event'}</span>
             </button>

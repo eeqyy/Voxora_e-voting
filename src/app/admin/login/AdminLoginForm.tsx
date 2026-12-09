@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { Eye, EyeOff, LockKeyhole } from 'lucide-react';
 import { createBrowserSupabase } from '@/lib/supabase/client';
 
 interface AdminLoginFormProps {
@@ -55,14 +56,14 @@ export function AdminLoginForm({ nextPath, initialError = null }: AdminLoginForm
       {errorMessage ? (
         <div
           role="alert"
-          className="border-2 border-error bg-paper-2 px-3 py-2.5 text-sm font-medium text-error"
+          className="rounded-[10px] border border-error/50 bg-paper-2 px-3.5 py-3 text-sm font-medium text-error"
         >
           {errorMessage}
         </div>
       ) : null}
 
       <div>
-        <label htmlFor="admin-email" className="block text-sm font-medium text-ink">
+        <label htmlFor="admin-email" className="block text-sm font-semibold text-ink">
           Email panitia
         </label>
         <input
@@ -75,12 +76,12 @@ export function AdminLoginForm({ nextPath, initialError = null }: AdminLoginForm
           onChange={(e) => setEmail(e.target.value)}
           disabled={isSubmitting}
           placeholder="panitia@paskibra.id"
-          className="mt-1.5 w-full min-h-[44px] rounded-none border-2 border-ink bg-paper-2 px-3 py-2 text-md text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-1.5 min-h-[46px] w-full rounded-[10px] border border-rule bg-paper px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-accent disabled:cursor-not-allowed disabled:opacity-60"
         />
       </div>
 
       <div>
-        <label htmlFor="admin-password" className="block text-sm font-medium text-ink">
+        <label htmlFor="admin-password" className="block text-sm font-semibold text-ink">
           Kata sandi
         </label>
         <div className="mt-1.5 flex items-stretch gap-2">
@@ -94,16 +95,21 @@ export function AdminLoginForm({ nextPath, initialError = null }: AdminLoginForm
             onChange={(e) => setPassword(e.target.value)}
             disabled={isSubmitting}
             placeholder="Masukkan kata sandi"
-            className="min-w-0 flex-1 min-h-[44px] rounded-none border-2 border-ink bg-paper-2 px-3 py-2 text-md text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-[46px] min-w-0 flex-1 rounded-[10px] border border-rule bg-paper px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-accent disabled:cursor-not-allowed disabled:opacity-60"
           />
           <button
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
             disabled={isSubmitting}
             aria-pressed={showPassword}
-            className="btn btn--secondary min-h-[44px] min-w-[44px] shrink-0 px-3 text-xs normal-case hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn btn--secondary min-h-[46px] shrink-0 px-3 text-xs"
           >
-            {showPassword ? 'Sembunyi' : 'Lihat'}
+            {showPassword ? (
+              <EyeOff className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Eye className="h-4 w-4" aria-hidden="true" />
+            )}
+            <span>{showPassword ? 'Sembunyi' : 'Lihat'}</span>
           </button>
         </div>
       </div>
@@ -112,9 +118,10 @@ export function AdminLoginForm({ nextPath, initialError = null }: AdminLoginForm
         type="submit"
         disabled={isSubmitting}
         aria-disabled={isSubmitting}
-        className="btn btn--primary w-full min-h-[44px] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-[3px] disabled:cursor-not-allowed disabled:opacity-60"
+        className="btn btn--primary min-h-[48px] w-full text-sm font-bold"
       >
-        {isSubmitting ? 'Memverifikasi sesi...' : 'Masuk Dashboard Admin'}
+        <LockKeyhole className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>{isSubmitting ? 'Memverifikasi sesi...' : 'Masuk Dashboard Admin'}</span>
       </button>
     </form>
   );

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CheckCircle2, ReceiptText, RefreshCw, X } from 'lucide-react';
+import { Check, CheckCircle2, Copy, ReceiptText, RefreshCw, X } from 'lucide-react';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import type {
   PublicContingent,
   PublicVoteCategory,
@@ -86,6 +87,7 @@ export function DigitalReceiptModal({
     ServerTransactionReceipt[]
   >([]);
   const [reloadNonce, setReloadNonce] = useState(0);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) {
@@ -130,12 +132,35 @@ export function DigitalReceiptModal({
       }
     }
 
-    loadReceipts();
+    void loadReceipts();
     return () => controller.abort();
   }, [eventId, isOpen, reloadNonce, user]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) {
     return null;
+  }
+
+  async function handleCopyId(id: string) {
+    try {
+      await navigator.clipboard.writeText(id);
+      setCopiedKey(id);
+      window.setTimeout(() => {
+        setCopiedKey((prev) => (prev === id ? null : prev));
+      }, 1600);
+    } catch {
+      // Ignore clipboard failures
+    }
   }
 
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
@@ -153,19 +178,34 @@ export function DigitalReceiptModal({
 
   return (
     <div
-      className="fixed inset-0 z-[400] flex items-end justify-center bg-ink/70 p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[400] flex items-end justify-center bg-[#040A18]/75 p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="digital-receipt-heading"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
     >
-      <div className="card flex max-h-[90dvh] w-full max-w-lg flex-col bg-plate text-ink">
-        <div className="flex items-start justify-between gap-3 border-b-[3px] border-ink bg-paper-2 px-5 py-4">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-sm font-medium text-ink-2">
-              <ReceiptText className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Bukti Pilih Digital</span>
+      <div className="card flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[18px] bg-plate text-ink sm:rounded-[16px]">
+        <div className="arena-hero flex items-start justify-between gap-3 px-5 py-4">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-8 -right-10 select-none text-[#7DD3FC] opacity-[0.12]"
+          >
+            <BrandLogo className="h-36 w-auto" />
+          </div>
+
+          <div className="relative z-10 min-w-0">
+            <div className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/20 bg-white/12 px-2.5 py-0.5 text-xs font-bold text-[#BAE6FD]">
+              <ReceiptText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Pas Bukti Pilih Digital</span>
             </div>
-            <h2 id="digital-receipt-heading" className="mt-1 text-xl text-ink">
+            <h2
+              id="digital-receipt-heading"
+              className="mt-1 truncate text-lg font-extrabold text-white sm:text-xl"
+            >
               {eventName}
             </h2>
           </div>
@@ -174,7 +214,7 @@ export function DigitalReceiptModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup bukti pilih"
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border-2 border-ink bg-paper text-ink transition-colors duration-150 motion-reduce:transition-none hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px"
+            className="relative z-10 inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[10px] border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20 active:translate-y-[1px]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -182,33 +222,33 @@ export function DigitalReceiptModal({
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
           {user ? (
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3 text-sm">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-rule bg-paper-2 p-3 text-sm">
               <div className="min-w-0">
-                <p className="font-medium text-ink">{user.fullName || 'Pemilih'}</p>
+                <p className="font-bold text-ink">{user.fullName || 'Pemilih Terdaftar'}</p>
                 {user.email ? (
-                  <p className="truncate text-ink-2">{user.email}</p>
+                  <p className="truncate text-xs text-ink-2">{user.email}</p>
                 ) : null}
               </div>
               <button
                 type="button"
                 onClick={() => setReloadNonce((n) => n + 1)}
                 disabled={loading}
-                className="btn btn--secondary min-h-[44px] px-3 py-1.5 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px"
+                className="btn btn--secondary min-h-[40px] px-3 py-1.5 text-xs"
               >
-                <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Muat Ulang</span>
               </button>
             </div>
           ) : (
-            <div className="mb-4 border-2 border-ink bg-paper-2 p-4">
-              <p className="text-sm text-ink-2">
-                Masuk dengan akun Google untuk melihat seluruh riwayat suara gratis
-                dan transaksi QRIS yang tersimpan di akun Anda.
+            <div className="mb-4 rounded-[12px] border border-rule bg-paper-2 p-4">
+              <p className="text-sm leading-relaxed text-ink-2">
+                Masuk dengan akun Google untuk melihat seluruh riwayat suara gratis dan
+                transaksi QRIS yang tersimpan permanen di akun Anda.
               </p>
               <button
                 type="button"
                 onClick={onLoginWithGoogle}
-                className="btn btn--primary mt-3 min-h-[44px] w-full focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                className="btn btn--primary mt-3 w-full"
               >
                 Masuk dengan Google
               </button>
@@ -216,46 +256,53 @@ export function DigitalReceiptModal({
           )}
 
           {loading ? (
-            <p className="py-6 text-center text-sm text-ink-2">
-              Memuat catatan bukti pilih…
+            <p className="py-8 text-center text-sm font-medium text-ink-2">
+              Memuat catatan bukti pilih...
             </p>
           ) : errorMsg ? (
-            <div className="border-2 border-ink bg-paper-2 p-4 text-sm text-error">
+            <div className="rounded-[10px] border border-error/40 bg-paper-2 p-4 text-sm text-error">
               {errorMsg}
             </div>
           ) : !hasAnyReceipts ? (
-            <p className="py-6 text-center text-sm text-ink-2">
-              Belum ada suara yang tercatat pada event ini.
-            </p>
+            <div className="rounded-[12px] border border-dashed border-rule bg-paper p-6 text-center">
+              <p className="text-sm font-medium text-ink-2">
+                Belum ada suara yang tercatat pada event ini.
+              </p>
+            </div>
           ) : (
             <div className="space-y-5">
               {serverVotes.length > 0 ? (
                 <section aria-label="Riwayat suara tercatat">
-                  <h3 className="text-base text-ink">Suara Terverifikasi</h3>
-                  <ul className="mt-2 divide-y divide-rule border-t-2 border-b-2 border-ink">
+                  <h3 className="text-sm font-extrabold tracking-wide text-accent">
+                    Suara Terverifikasi
+                  </h3>
+                  <ul className="mt-2.5 space-y-2.5">
                     {serverVotes.map((vote) => {
                       const cat = categoryMap.get(vote.voteCategoryId);
                       const cont = contingentMap.get(vote.contingentId);
                       return (
-                        <li key={vote.id} className="py-3">
+                        <li
+                          key={vote.id}
+                          className="rounded-[12px] border border-rule bg-paper p-3.5"
+                        >
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
-                              <p className="font-medium text-ink">
+                              <p className="font-bold text-ink">
                                 {cont
                                   ? `${formatDisplayNumber(cont.displayNumber)} ${cont.schoolName}`
                                   : 'Kontingen'}
                               </p>
-                              <p className="text-sm text-ink-2">
+                              <p className="text-xs font-semibold text-ink-2">
                                 {cat ? `${cat.name} (${cat.division})` : 'Kategori'}
                               </p>
-                              <p className="mt-1 text-xs text-muted">
+                              <p className="mt-1.5 border-t border-dashed border-rule pt-1.5 text-xs text-muted">
                                 {vote.source === 'free_google'
                                   ? 'Suara Gratis Google'
                                   : 'Dukungan QRIS'}{' '}
-                                • {formatReceiptTime(vote.createdAt)}
+                                · {formatReceiptTime(vote.createdAt)}
                               </p>
                             </div>
-                            <span className="figure inline-flex shrink-0 items-center gap-1 border-2 border-ink bg-paper-2 px-2 py-1 text-sm text-ink">
+                            <span className="figure inline-flex shrink-0 items-center gap-1 rounded-[8px] bg-accent-soft px-2.5 py-1 text-sm font-extrabold text-accent">
                               <CheckCircle2
                                 className="h-3.5 w-3.5 text-success"
                                 aria-hidden="true"
@@ -272,32 +319,51 @@ export function DigitalReceiptModal({
 
               {serverTransactions.length > 0 || extraLocalReceipts.length > 0 ? (
                 <section aria-label="Riwayat transaksi QRIS">
-                  <h3 className="text-base text-ink">Transaksi QRIS</h3>
-                  <ul className="mt-2 divide-y divide-rule border-t-2 border-b-2 border-ink">
+                  <h3 className="text-sm font-extrabold tracking-wide text-accent">
+                    Transaksi QRIS
+                  </h3>
+                  <ul className="mt-2.5 space-y-2.5">
                     {extraLocalReceipts.map((tx) => {
                       const cat = categoryMap.get(tx.voteCategoryId);
                       const cont = contingentMap.get(tx.contingentId);
                       return (
-                        <li key={tx.orderId} className="py-3">
+                        <li
+                          key={tx.orderId}
+                          className="rounded-[12px] border border-rule bg-paper p-3.5"
+                        >
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
-                              <p className="font-medium text-ink">
+                              <p className="font-bold text-ink">
                                 {cont
                                   ? `${formatDisplayNumber(cont.displayNumber)} ${cont.schoolName}`
                                   : 'Kontingen'}
                               </p>
-                              <p className="text-sm text-ink-2">
+                              <p className="text-xs font-semibold text-ink-2">
                                 {cat ? `${cat.name} (${cat.division})` : 'Kategori'}
                               </p>
-                              <p className="figure mt-1 text-xs text-muted">
-                                {tx.orderId} • {formatReceiptTime(tx.paidAt)}
-                              </p>
+                              <div className="mt-1.5 flex flex-wrap items-center gap-2 border-t border-dashed border-rule pt-1.5">
+                                <span className="figure text-xs text-muted">
+                                  {tx.orderId} · {formatReceiptTime(tx.paidAt)}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleCopyId(tx.orderId)}
+                                  aria-label={`Salin ID transaksi ${tx.orderId}`}
+                                  className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
+                                >
+                                  {copiedKey === tx.orderId ? (
+                                    <Check className="h-3 w-3 text-success" aria-hidden="true" />
+                                  ) : (
+                                    <Copy className="h-3 w-3" aria-hidden="true" />
+                                  )}
+                                </button>
+                              </div>
                             </div>
-                            <div className="text-right">
-                              <span className="figure block text-sm font-medium text-ink">
+                            <div className="shrink-0 text-right">
+                              <span className="figure block text-base font-extrabold text-ink">
                                 +{tx.voteQuantity} suara
                               </span>
-                              <span className="figure text-xs text-ink-2">
+                              <span className="figure text-xs font-semibold text-ink-2">
                                 {formatRupiah(tx.amount)}
                               </span>
                             </div>
@@ -305,31 +371,49 @@ export function DigitalReceiptModal({
                         </li>
                       );
                     })}
+
                     {serverTransactions.map((tx) => {
                       const cat = categoryMap.get(tx.voteCategoryId);
                       const cont = contingentMap.get(tx.contingentId);
                       return (
-                        <li key={tx.orderId} className="py-3">
+                        <li
+                          key={tx.orderId}
+                          className="rounded-[12px] border border-rule bg-paper p-3.5"
+                        >
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
-                              <p className="font-medium text-ink">
+                              <p className="font-bold text-ink">
                                 {cont
                                   ? `${formatDisplayNumber(cont.displayNumber)} ${cont.schoolName}`
                                   : 'Kontingen'}
                               </p>
-                              <p className="text-sm text-ink-2">
+                              <p className="text-xs font-semibold text-ink-2">
                                 {cat ? `${cat.name} (${cat.division})` : 'Kategori'}
                               </p>
-                              <p className="figure mt-1 text-xs text-muted">
-                                {tx.orderId} • {tx.status} •{' '}
-                                {formatReceiptTime(tx.paidAt ?? tx.createdAt)}
-                              </p>
+                              <div className="mt-1.5 flex flex-wrap items-center gap-2 border-t border-dashed border-rule pt-1.5">
+                                <span className="figure text-xs text-muted">
+                                  {tx.orderId} · {tx.status} ·{' '}
+                                  {formatReceiptTime(tx.paidAt ?? tx.createdAt)}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleCopyId(tx.orderId)}
+                                  aria-label={`Salin ID transaksi ${tx.orderId}`}
+                                  className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
+                                >
+                                  {copiedKey === tx.orderId ? (
+                                    <Check className="h-3 w-3 text-success" aria-hidden="true" />
+                                  ) : (
+                                    <Copy className="h-3 w-3" aria-hidden="true" />
+                                  )}
+                                </button>
+                              </div>
                             </div>
-                            <div className="text-right">
-                              <span className="figure block text-sm font-medium text-ink">
+                            <div className="shrink-0 text-right">
+                              <span className="figure block text-base font-extrabold text-ink">
                                 +{tx.voteQuantity} suara
                               </span>
-                              <span className="figure text-xs text-ink-2">
+                              <span className="figure text-xs font-semibold text-ink-2">
                                 {formatRupiah(tx.amount)}
                               </span>
                             </div>
@@ -344,12 +428,8 @@ export function DigitalReceiptModal({
           )}
         </div>
 
-        <div className="border-t-2 border-ink bg-paper-2 px-5 py-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn btn--secondary min-h-[44px] w-full focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px"
-          >
+        <div className="border-t border-rule bg-paper-2 px-5 py-3">
+          <button type="button" onClick={onClose} className="btn btn--secondary w-full">
             Tutup
           </button>
         </div>

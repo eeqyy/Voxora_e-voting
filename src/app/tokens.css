@@ -1,50 +1,71 @@
 @theme static {
-  --color-error: oklch(52% 0.19 27);
-  --color-success: oklch(50% 0.12 150);
-  --color-paper: oklch(74% 0.008 80);
-  --color-paper-2: oklch(69% 0.009 80);
-  --color-paper-3: oklch(64% 0.01 80);
-  --color-plate: oklch(82% 0.007 80);
-  --color-plate-ink: oklch(95% 0.006 80);
-  --color-ink: oklch(18% 0.005 270);
-  --color-ink-2: oklch(28% 0.006 80);
-  --color-muted: oklch(31.5% 0.008 80);
-  --color-rule: oklch(64% 0.01 80);
-  --color-accent: oklch(66% 0.21 38);
-  --color-accent-ink: oklch(18% 0.005 270);
-  --color-focus: oklch(42% 0.15 38);
-  --color-accent-deep: oklch(48% 0.17 38);
+  --color-paper: #F4F8FD;
+  --color-paper-2: #E7F0FB;
+  --color-paper-3: #D4E4F8;
+  --color-plate: #FFFFFF;
+  --color-plate-ink: #F8FAFC;
+  --color-ink: #06152D;
+  --color-ink-2: #1E3762;
+  --color-muted: #415D8C;
+  --color-rule: #C6D8F2;
 
-  --font-display: var(--font-oswald), "Oswald", ui-sans-serif, sans-serif;
-  --font-body: var(--font-archivo), "Archivo", ui-sans-serif, sans-serif;
-  --font-outlier: var(--font-archivo-narrow), "Archivo Narrow", ui-sans-serif, sans-serif;
+  --color-brand: #014AAD;
+  --color-accent: #014AAD;
+  --color-accent-ink: #FFFFFF;
+  --color-accent-deep: #00337C;
+  --color-accent-bright: #0B63CE;
+  --color-accent-soft: #DCEBFE;
+  --color-focus: #014AAD;
+
+  --color-sky: #0369A1;
+  --color-sky-bright: #0284C7;
+  --color-sky-surface: #E0F2FE;
+
+  /* Remapped legacy rank/status tokens to Pure Cobalt-Ice family (zero gold) */
+  --color-gold: #014AAD;
+  --color-gold-bright: #0284C7;
+  --color-gold-surface: #E0F2FE;
+  --color-silver: #334155;
+  --color-silver-surface: #E2E8F0;
+  --color-bronze: #1E40AF;
+  --color-bronze-surface: #DBEAFE;
+
+  --color-error: #B91C1C;
+  --color-success: #047857;
+
+  --font-display: var(--font-unbounded), "Unbounded", ui-sans-serif, sans-serif;
+  --font-body: var(--font-plus-jakarta), "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  --font-outlier: var(--font-unbounded), "Unbounded", ui-sans-serif, sans-serif;
 
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
-  --text-lg: 1.2rem;
-  --text-xl: 1.44rem;
-  --text-2xl: 1.728rem;
-  --text-3xl: 2.074rem;
-  --text-display-s: 1.44rem;
-  --text-display: 1.728rem;
-  --text-section: 1.2rem;
-  --text-title: 1rem;
-  --text-lead: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.35rem;
+  --text-2xl: 1.7rem;
+  --text-3xl: 2.2rem;
+  --text-display-s: 1.55rem;
+  --text-display: 2.25rem;
+  --text-section: 1.45rem;
+  --text-title: 1.08rem;
+  --text-lead: 1.0625rem;
 
-  --tracking-display: -0.005em;
+  --tracking-display: -0.02em;
 
-  --radius-card: 0;
-  --radius-pill: 0;
+  --radius-card: 16px;
+  --radius-control: 10px;
+  --radius-pill: 7px;
 
-  --shadow-card: 6px 6px 0 var(--color-ink);
+  --shadow-card: 0 12px 30px -14px rgba(1, 38, 92, 0.14), 0 2px 6px -1px rgba(1, 38, 92, 0.06);
+  --shadow-card-hover: 0 18px 36px -14px rgba(1, 74, 173, 0.22), 0 4px 10px -2px rgba(1, 74, 173, 0.08);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-:root {
+:root,
+[data-theme="light"] {
   color-scheme: light;
   --space-3xs: 2px;
   --space-2xs: 4px;
@@ -56,15 +77,15 @@
   --space-2xl: 64px;
   --space-3xl: 96px;
   --space-4xl: 144px;
-  --dur-micro: 120ms;
-  --dur-short: 220ms;
+  --dur-micro: 160ms;
+  --dur-short: 240ms;
   --dur-long: 420ms;
-  --container: 1440px;
-  --gutter: 64px;
-  --gap-columns: 32px;
-  --section-gap-s: 120px;
-  --section-gap: 144px;
-  --section-gap-l: 176px;
+  --container: 1320px;
+  --gutter: 32px;
+  --gap-columns: 24px;
+  --section-gap-s: 64px;
+  --section-gap: 96px;
+  --section-gap-l: 128px;
   --z-base: 1;
   --z-raised: 10;
   --z-dropdown: 100;
@@ -73,28 +94,53 @@
   --z-modal: 400;
   --z-toast: 500;
   --z-tooltip: 600;
-  --texture-opacity: 0.05;
   --rule-hair: 1px;
-  --rule-bar: 3px;
-  --display-weight: 700;
+  --rule-bar: 1.5px;
+  --display-weight: 800;
+  --hero-surface: linear-gradient(132deg, #031536 0%, #013886 52%, #014AAD 100%);
+  --glass-hud: rgba(244, 248, 253, 0.86);
+  --spotlight-fill: rgba(1, 74, 173, 0.08);
 }
 
+[data-theme="dark"],
 [data-surface="night-pour"] {
   color-scheme: dark;
-  --color-error: oklch(72% 0.19 27);
-  --color-success: oklch(74% 0.14 150);
-  --color-paper: oklch(27% 0.006 270);
-  --color-paper-2: oklch(23% 0.006 270);
-  --color-paper-3: oklch(20% 0.006 270);
-  --color-plate: oklch(32% 0.006 270);
-  --color-plate-ink: oklch(95% 0.006 80);
-  --color-ink: oklch(95% 0.006 80);
-  --color-ink-2: oklch(86% 0.006 80);
-  --color-muted: oklch(72% 0.008 80);
-  --color-rule: oklch(38% 0.008 270);
-  --color-accent: oklch(70% 0.21 40);
-  --color-accent-ink: oklch(18% 0.005 270);
-  --color-accent-deep: oklch(52% 0.18 40);
-  --color-focus: oklch(78% 0.18 40);
-  --shadow-card: 6px 6px 0 oklch(12% 0.005 270);
+  --color-paper: #040B1A;
+  --color-paper-2: #091631;
+  --color-paper-3: #10234A;
+  --color-plate: #0B1A38;
+  --color-plate-ink: #F8FAFC;
+  --color-ink: #F2F7FF;
+  --color-ink-2: #C4DAFC;
+  --color-muted: #88ADE6;
+  --color-rule: #1A3468;
+
+  --color-brand: #3B82F6;
+  --color-accent: #1E6BF1;
+  --color-accent-ink: #FFFFFF;
+  --color-accent-deep: #014AAD;
+  --color-accent-bright: #60A5FA;
+  --color-accent-soft: #132B59;
+  --color-focus: #60A5FA;
+
+  --color-sky: #38BDF8;
+  --color-sky-bright: #38BDF8;
+  --color-sky-surface: rgba(56, 189, 248, 0.16);
+
+  --color-gold: #60A5FA;
+  --color-gold-bright: #38BDF8;
+  --color-gold-surface: rgba(56, 189, 248, 0.16);
+  --color-silver: #CBD5E1;
+  --color-silver-surface: rgba(148, 163, 184, 0.16);
+  --color-bronze: #93C5FD;
+  --color-bronze-surface: rgba(59, 130, 246, 0.18);
+
+  --color-error: #F87171;
+  --color-success: #34D399;
+
+  --shadow-card: 0 16px 36px -14px rgba(0, 5, 18, 0.65), 0 2px 8px -2px rgba(0, 5, 18, 0.45);
+  --shadow-card-hover: 0 20px 42px -12px rgba(30, 107, 241, 0.28), 0 4px 12px -2px rgba(0, 5, 18, 0.55);
+  --hero-surface: linear-gradient(132deg, #020814 0%, #061A40 50%, #013C8F 100%);
+  --glass-hud: rgba(4, 11, 26, 0.86);
+  --spotlight-fill: rgba(56, 189, 248, 0.12);
 }

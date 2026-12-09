@@ -181,7 +181,7 @@ function buildPayload(overrides?: { isFrozen?: boolean }): PublicLeaderboardPayl
     ],
     tickerMessages: isFrozen
       ? []
-      : ['Budi mendukung SMPN 5 Cimahi (+10 suara) — "Semangat terus!"'],
+      : ['Budi mendukung SMPN 5 Cimahi (+10 suara): "Semangat terus!"'],
   };
 }
 

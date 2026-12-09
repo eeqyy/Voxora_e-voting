@@ -45,7 +45,7 @@ function formatTickerMessage(
   const schoolName = contingentMap.get(tx.contingent_id)?.school_name ?? 'Kontingen';
   const base = `${voterLabel} mendukung ${schoolName} (+${tx.vote_quantity} suara)`;
   const message = tx.support_message?.trim();
-  return message ? `${base} — "${message}"` : base;
+  return message ? `${base}: "${message}"` : base;
 }
 
 export async function GET(request: Request, context: RouteContext) {

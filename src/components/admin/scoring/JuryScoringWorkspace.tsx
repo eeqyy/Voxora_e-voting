@@ -165,7 +165,7 @@ export function JuryScoringWorkspace({
       }
     }
 
-    loadScoringData();
+    void loadScoringData();
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeEventId, activeDivision, reloadNonce]);
@@ -177,7 +177,7 @@ export function JuryScoringWorkspace({
   const eventsList = scopedData?.events ?? data?.events ?? [];
 
   return (
-    <div className="min-h-dvh bg-paper text-ink pb-12">
+    <div className="flex min-h-dvh flex-col bg-paper text-ink">
       <AdminNavBar
         adminDisplayName={adminDisplayName}
         title="Penilaian Dewan Juri"
@@ -195,18 +195,25 @@ export function JuryScoringWorkspace({
         isRefreshing={effectiveStatus === 'loading'}
         statusBadge={
           currentEvent?.is_jury_locked ? (
-            <span className="inline-flex min-h-[36px] items-center gap-1.5 border-2 border-ink bg-paper px-2.5 py-1 text-xs font-medium text-ink">
-              <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[8px] bg-gold-surface px-3 py-1 text-xs font-bold text-gold">
+              <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Terkunci</span>
             </span>
           ) : null
         }
       />
 
-      <main className="mx-auto max-w-4xl space-y-5 px-4 pt-5">
-        {/* Division Switcher & Main Workspace Tabs */}
-        <section aria-label="Navigasi divisi dan mode kerja" className="space-y-3">
-          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Pilih Divisi">
+      <main className="mx-auto w-full max-w-5xl flex-1 space-y-5 px-4 py-6">
+        {/* Broadcast Division & Mode Control Deck */}
+        <section
+          aria-label="Navigasi divisi dan mode kerja"
+          className="card space-y-3 p-4"
+        >
+          <div
+            className="grid grid-cols-2 gap-2 rounded-[12px] bg-paper-2 p-1.5"
+            role="group"
+            aria-label="Pilih Divisi"
+          >
             {(['SMP', 'SMA'] as const).map((div) => {
               const isSelected = activeDivision === div;
               return (
@@ -215,10 +222,10 @@ export function JuryScoringWorkspace({
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => updateUrlParams({ division: div })}
-                  className={`min-h-[44px] border-2 border-ink px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px ${
+                  className={`min-h-[44px] rounded-[9px] px-4 py-2 text-sm font-bold transition-colors ${
                     isSelected
-                      ? 'bg-accent text-accent-ink shadow-[0_3px_0_var(--color-accent-deep)]'
-                      : 'bg-paper-2 text-ink hover:bg-paper-3'
+                      ? 'bg-accent text-accent-ink shadow-sm'
+                      : 'text-ink-2 hover:bg-paper-3 hover:text-ink'
                   }`}
                 >
                   Divisi {div}
@@ -230,17 +237,17 @@ export function JuryScoringWorkspace({
           <div
             role="tablist"
             aria-label="Mode Penilaian Juri"
-            className="grid grid-cols-2 gap-2 border-b-2 border-ink pb-3"
+            className="grid grid-cols-2 gap-2"
           >
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'input'}
               onClick={() => updateUrlParams({ tab: 'input' })}
-              className={`inline-flex min-h-[44px] items-center justify-center gap-2 border-2 border-ink px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 ${
+              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] border px-3 py-2 text-sm font-bold transition-colors ${
                 activeTab === 'input'
-                  ? 'bg-ink text-plate-ink'
-                  : 'bg-plate text-ink hover:bg-paper-2'
+                  ? 'border-accent bg-accent-soft text-accent'
+                  : 'border-rule bg-plate text-ink hover:border-accent hover:bg-paper-2'
               }`}
             >
               <ClipboardCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -252,10 +259,10 @@ export function JuryScoringWorkspace({
               role="tab"
               aria-selected={activeTab === 'rankings'}
               onClick={() => updateUrlParams({ tab: 'rankings' })}
-              className={`inline-flex min-h-[44px] items-center justify-center gap-2 border-2 border-ink px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 ${
+              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] border px-3 py-2 text-sm font-bold transition-colors ${
                 activeTab === 'rankings'
-                  ? 'bg-ink text-plate-ink'
-                  : 'bg-plate text-ink hover:bg-paper-2'
+                  ? 'border-accent bg-accent-soft text-accent'
+                  : 'border-rule bg-plate text-ink hover:border-accent hover:bg-paper-2'
               }`}
             >
               <Trophy className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -267,18 +274,17 @@ export function JuryScoringWorkspace({
         {/* State 1: Loading Skeleton */}
         {effectiveStatus === 'loading' ? (
           <section aria-label="Memuat data penilaian" className="space-y-4">
-            <div className="card p-5 space-y-4">
-              <div className="h-5 w-44 motion-safe:animate-pulse bg-paper-2" />
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <div className="h-12 motion-safe:animate-pulse border-2 border-rule bg-paper-2" />
-                <div className="h-12 motion-safe:animate-pulse border-2 border-rule bg-paper-2" />
-                <div className="h-12 motion-safe:animate-pulse border-2 border-rule bg-paper-2" />
-                <div className="h-12 motion-safe:animate-pulse border-2 border-rule bg-paper-2" />
+            <div className="card space-y-4 p-5">
+              <div className="h-5 w-44 rounded-[6px] bg-paper-2 motion-safe:animate-pulse" />
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                <div className="h-12 rounded-[10px] border border-rule bg-paper-2 motion-safe:animate-pulse" />
+                <div className="h-12 rounded-[10px] border border-rule bg-paper-2 motion-safe:animate-pulse" />
+                <div className="h-12 rounded-[10px] border border-rule bg-paper-2 motion-safe:animate-pulse" />
+                <div className="h-12 rounded-[10px] border border-rule bg-paper-2 motion-safe:animate-pulse" />
               </div>
               <div className="space-y-3 pt-2">
-                <div className="h-14 motion-safe:animate-pulse border-2 border-rule bg-paper-2" />
-                <div className="h-14 motion-safe:animate-pulse border-2 border-rule bg-paper-2" />
-                <div className="h-14 motion-safe:animate-pulse border-2 border-rule bg-paper-2" />
+                <div className="h-16 rounded-[10px] border border-rule bg-paper-2 motion-safe:animate-pulse" />
+                <div className="h-16 rounded-[10px] border border-rule bg-paper-2 motion-safe:animate-pulse" />
               </div>
             </div>
           </section>
@@ -288,16 +294,16 @@ export function JuryScoringWorkspace({
         {effectiveStatus === 'error' ? (
           <section
             role="alert"
-            className="card border-error p-6 space-y-4"
+            className="card space-y-4 border-error/50 p-6"
             aria-labelledby="scoring-error-title"
           >
             <div className="flex items-start gap-3">
               <AlertTriangle
-                className="h-6 w-6 shrink-0 text-error mt-0.5"
+                className="mt-0.5 h-6 w-6 shrink-0 text-error"
                 aria-hidden="true"
               />
               <div className="space-y-1">
-                <h2 id="scoring-error-title" className="text-lg text-ink">
+                <h2 id="scoring-error-title" className="text-lg font-extrabold text-ink">
                   Gagal Memuat Data Penilaian
                 </h2>
                 <p className="text-sm text-ink-2">
@@ -309,7 +315,7 @@ export function JuryScoringWorkspace({
             <button
               type="button"
               onClick={triggerReload}
-              className="btn btn--primary min-h-[44px] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+              className="btn btn--primary"
             >
               Coba Lagi
             </button>
@@ -318,8 +324,8 @@ export function JuryScoringWorkspace({
 
         {/* State 3a: Empty - No Event */}
         {effectiveStatus === 'ready' && scopedData && !currentEvent ? (
-          <section className="card p-6 space-y-4" aria-labelledby="no-event-title">
-            <h2 id="no-event-title" className="text-lg text-ink">
+          <section className="card space-y-4 p-6" aria-labelledby="no-event-title">
+            <h2 id="no-event-title" className="text-lg font-extrabold text-ink">
               Belum Ada Event Terdaftar
             </h2>
             <p className="text-sm text-ink-2">
@@ -330,14 +336,11 @@ export function JuryScoringWorkspace({
               <button
                 type="button"
                 onClick={triggerReload}
-                className="btn btn--primary min-h-[44px] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                className="btn btn--primary"
               >
                 Periksa Ulang
               </button>
-              <Link
-                href="/"
-                className="btn btn--secondary min-h-[44px] normal-case focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
-              >
+              <Link href="/" className="btn btn--secondary">
                 Halaman Voting Publik
               </Link>
             </div>
@@ -345,9 +348,12 @@ export function JuryScoringWorkspace({
         ) : null}
 
         {/* State 3b: Empty - No Contingents in Division */}
-        {effectiveStatus === 'ready' && scopedData && currentEvent && scopedData.contingents.length === 0 ? (
-          <section className="card p-6 space-y-4" aria-labelledby="no-contingent-title">
-            <h2 id="no-contingent-title" className="text-lg text-ink">
+        {effectiveStatus === 'ready' &&
+        scopedData &&
+        currentEvent &&
+        scopedData.contingents.length === 0 ? (
+          <section className="card space-y-4 p-6" aria-labelledby="no-contingent-title">
+            <h2 id="no-contingent-title" className="text-lg font-extrabold text-ink">
               Belum Ada Pasukan Divisi {activeDivision}
             </h2>
             <p className="text-sm text-ink-2">
@@ -362,14 +368,14 @@ export function JuryScoringWorkspace({
                     division: activeDivision === 'SMP' ? 'SMA' : 'SMP',
                   })
                 }
-                className="btn btn--primary min-h-[44px] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                className="btn btn--primary"
               >
                 Lihat Divisi {activeDivision === 'SMP' ? 'SMA' : 'SMP'}
               </button>
               <button
                 type="button"
                 onClick={triggerReload}
-                className="btn btn--secondary min-h-[44px] normal-case focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                className="btn btn--secondary"
               >
                 Muat Ulang
               </button>
@@ -378,21 +384,24 @@ export function JuryScoringWorkspace({
         ) : null}
 
         {/* State 4: Full Workspace */}
-        {effectiveStatus === 'ready' && scopedData && currentEvent && scopedData.contingents.length > 0 ? (
+        {effectiveStatus === 'ready' &&
+        scopedData &&
+        currentEvent &&
+        scopedData.contingents.length > 0 ? (
           <div className="space-y-5">
             {currentEvent.is_jury_locked ? (
               <div
                 role="status"
-                className="flex items-start gap-3 border-2 border-ink bg-paper-2 px-4 py-3 text-sm text-ink"
+                className="card flex items-start gap-3 border-gold-bright/60 bg-gold-surface/40 px-4 py-3.5 text-sm text-ink"
               >
-                <Lock className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
+                <Lock className="mt-0.5 h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
                 <div>
-                  <p className="font-medium">
+                  <p className="font-bold">
                     Penilaian juri sedang dikunci untuk event ini.
                   </p>
                   <p className="text-ink-2">
                     Input nilai dan perubahan penalti dinonaktifkan sampai kunci juri
-                    dibuka kembali.
+                    dibuka kembali oleh koordinator panitia.
                   </p>
                 </div>
               </div>
@@ -421,6 +430,15 @@ export function JuryScoringWorkspace({
           </div>
         ) : null}
       </main>
+
+      <footer className="mt-8 border-t border-rule bg-plate py-4">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 text-xs text-muted">
+          <span>Meja Rekapitulasi Juri · Draft otomatis tersimpan lokal per perangkat</span>
+          <Link href="/admin/audit" className="font-semibold text-ink-2 hover:text-accent">
+            Buka Audit &amp; Berita Acara
+          </Link>
+        </div>
+      </footer>
     </div>
   );
 }

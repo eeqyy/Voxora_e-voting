@@ -1,7 +1,17 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { AlertTriangle, CheckCircle2, FileWarning, Lock, Save, Trash2, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  FileWarning,
+  Lock,
+  Minus,
+  Plus,
+  Save,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { computeContingentSlotStatuses, mapDomainScoringInputs } from '@/lib/scoring';
 import type {
   Contingent,
@@ -134,7 +144,6 @@ export function JurySlotForm({
 
   const dialogRef = useRef<HTMLDialogElement | null>(null);
 
-  // Keep selectedContingentId valid when division/event changes
   useEffect(() => {
     const exists = contingents.some((c) => c.id === selectedContingentId);
     if (!exists) {
@@ -142,7 +151,6 @@ export function JurySlotForm({
     }
   }, [contingents, selectedContingentId]);
 
-  // Keep selectedSlot within 1..event.jury_count
   useEffect(() => {
     if (selectedSlot > event.jury_count || selectedSlot < 1) {
       setSelectedSlot(1);
@@ -192,7 +200,6 @@ export function JurySlotForm({
     ? buildDraftKey(event.id, activeContingent.id, selectedSlot)
     : null;
 
-  // Hydrate inputs from localStorage draft (if any) or server values
   useEffect(() => {
     if (!activeContingent || !activeDraftKey) {
       return;
@@ -237,7 +244,6 @@ export function JurySlotForm({
     resetCounter,
   ]);
 
-  // Open/close native <dialog> when conflict state changes
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) {
@@ -273,8 +279,21 @@ export function JurySlotForm({
     });
   }
 
+  function validateCategoryField(category: JuryCategory, rawValue: string): string | null {
+    if (rawValue.trim() === '') {
+      return `Nilai ${category.name} wajib diisi.`;
+    }
+    if (!/^\d+$/.test(rawValue.trim())) {
+      return `Nilai ${category.name} harus berupa bilangan bulat.`;
+    }
+    const parsed = Number.parseInt(rawValue, 10);
+    if (parsed < category.min_score || parsed > category.max_score) {
+      return `Nilai ${category.name} harus antara ${category.min_score} dan ${category.max_score}.`;
+    }
+    return null;
+  }
+
   function handleScoreChange(category: JuryCategory, rawValue: string) {
-    // Allow digits only for numeric mobile entry
     const sanitized = rawValue.replace(/[^0-9]/g, '');
     const nextScores = { ...scoreInputs, [category.id]: sanitized };
     setScoreInputs(nextScores);
@@ -295,24 +314,24 @@ export function JurySlotForm({
     persistDraft(nextScores, notesInput);
   }
 
+  function handleStepScore(category: JuryCategory, delta: number) {
+    if (event.is_jury_locked || isSubmitting) return;
+    const raw = scoreInputs[category.id] ?? '';
+    const current =
+      raw && /^\d+$/.test(raw)
+        ? Number.parseInt(raw, 10)
+        : Math.round((category.min_score + category.max_score) / 2);
+    const clamped = Math.min(
+      category.max_score,
+      Math.max(category.min_score, current + delta)
+    );
+    handleScoreChange(category, String(clamped));
+  }
+
   function handleNotesChange(rawNotes: string) {
     setNotesInput(rawNotes);
     setSubmitSuccess(null);
     persistDraft(scoreInputs, rawNotes);
-  }
-
-  function validateCategoryField(category: JuryCategory, rawValue: string): string | null {
-    if (rawValue.trim() === '') {
-      return `Nilai ${category.name} wajib diisi.`;
-    }
-    if (!/^\d+$/.test(rawValue.trim())) {
-      return `Nilai ${category.name} harus berupa bilangan bulat.`;
-    }
-    const parsed = Number.parseInt(rawValue, 10);
-    if (parsed < category.min_score || parsed > category.max_score) {
-      return `Nilai ${category.name} harus antara ${category.min_score} dan ${category.max_score}.`;
-    }
-    return null;
   }
 
   function handleDiscardDraft() {
@@ -337,6 +356,11 @@ export function JurySlotForm({
     }
     return sum;
   }, [scoreInputs, sortedCategories]);
+
+  const maxPossibleSlotTotal = useMemo(
+    () => sortedCategories.reduce((acc, cat) => acc + cat.max_score, 0),
+    [sortedCategories]
+  );
 
   async function submitScores(
     numericScores: Record<string, number>,
@@ -388,15 +412,14 @@ export function JurySlotForm({
       }
 
       if (!response.ok || !payload?.ok) {
-        // Retain localStorage draft on 400 / 423 / network errors
         setSubmitError(
-          payload?.error ?? `Gagal menyimpan nilai (HTTP ${response.status}). Draft tetap aman di perangkat.`
+          payload?.error ??
+            `Gagal menyimpan nilai (HTTP ${response.status}). Draft tetap aman di perangkat.`
         );
         setIsSubmitting(false);
         return;
       }
 
-      // Clear draft ONLY on HTTP 200 success
       removeLocalDraft(activeDraftKey);
       setHasLocalDraft(false);
       setDraftBaseUpdatedAt(payload.updatedAt ?? null);
@@ -408,8 +431,9 @@ export function JurySlotForm({
       setIsSubmitting(false);
       onScoreSaved();
     } catch {
-      // Retain localStorage draft on network error
-      setSubmitError('Gagal terhubung ke server. Draft nilai tetap tersimpan di perangkat ini.');
+      setSubmitError(
+        'Gagal terhubung ke server. Draft nilai tetap tersimpan di perangkat ini.'
+      );
       setIsSubmitting(false);
     }
   }
@@ -456,24 +480,38 @@ export function JurySlotForm({
     return null;
   }
 
+  const slotTotalRatio =
+    maxPossibleSlotTotal > 0
+      ? Math.min(1, Math.max(0, liveSlotTotal / maxPossibleSlotTotal))
+      : 0;
+
   return (
     <div className="space-y-5">
       {/* Contingent Picker */}
-      <section className="card p-4 sm:p-5 space-y-3" aria-labelledby="contingent-picker-heading">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="contingent-picker-heading" className="text-base text-ink">
-            Pilih Pasukan ({division})
-          </h2>
-          <span className="figure text-xs text-ink-2">
+      <section
+        className="card space-y-3.5 p-4 sm:p-5"
+        aria-labelledby="contingent-picker-heading"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-2.5">
+          <div>
+            <p className="text-xs font-bold tracking-wide text-accent">
+              Daftar Tampil Lapangan
+            </p>
+            <h2 id="contingent-picker-heading" className="text-lg font-extrabold text-ink">
+              Pilih Pasukan ({division})
+            </h2>
+          </div>
+          <span className="figure rounded-[6px] bg-paper-2 px-2.5 py-1 text-xs font-bold text-ink-2">
             {contingents.length} pasukan
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {contingents.map((contingent) => {
             const isSelected = contingent.id === activeContingent.id;
             const doneCount = contingentCompletionMap.get(contingent.id) ?? 0;
             const formattedNo = String(contingent.display_number).padStart(2, '0');
+            const isAllDone = doneCount === event.jury_count;
 
             return (
               <button
@@ -485,33 +523,37 @@ export function JurySlotForm({
                   setSubmitSuccess(null);
                   setSubmitError(null);
                 }}
-                className={`flex min-h-[48px] w-full items-center justify-between gap-3 border-2 border-ink px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px ${
+                className={`flex min-h-[54px] w-full items-center justify-between gap-3 rounded-[12px] border px-3.5 py-2.5 text-left transition-colors ${
                   isSelected
-                    ? 'bg-accent text-accent-ink'
-                    : 'bg-paper-2 text-ink hover:bg-paper-3'
+                    ? 'border-accent bg-accent text-accent-ink shadow-sm'
+                    : 'border-rule bg-paper text-ink hover:border-accent hover:bg-paper-2'
                 }`}
               >
-                <div className="min-w-0 flex items-center gap-2.5">
-                  <span className="figure shrink-0 border-2 border-ink bg-plate px-2 py-0.5 text-sm font-medium text-ink">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className={`figure shrink-0 rounded-[6px] px-2 py-0.5 text-sm font-extrabold ${
+                      isSelected
+                        ? 'bg-white/20 text-white'
+                        : 'bg-accent-soft text-accent'
+                    }`}
+                  >
                     #{formattedNo}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">
-                      {contingent.school_name}
-                    </p>
+                    <p className="truncate text-sm font-bold">{contingent.school_name}</p>
                     {contingent.team_name ? (
-                      <p className="truncate text-xs opacity-85">
-                        {contingent.team_name}
-                      </p>
+                      <p className="truncate text-xs opacity-85">{contingent.team_name}</p>
                     ) : null}
                   </div>
                 </div>
 
                 <span
-                  className={`figure shrink-0 border border-ink px-2 py-0.5 text-xs font-medium ${
-                    doneCount === event.jury_count
-                      ? 'bg-plate text-success'
-                      : 'bg-plate text-ink'
+                  className={`figure shrink-0 rounded-[6px] px-2 py-0.5 text-xs font-extrabold ${
+                    isSelected
+                      ? 'bg-white text-[#09152E]'
+                      : isAllDone
+                        ? 'bg-accent-soft text-success'
+                        : 'bg-paper-2 text-ink-2'
                   }`}
                 >
                   {doneCount}/{event.jury_count}
@@ -522,31 +564,53 @@ export function JurySlotForm({
         </div>
       </section>
 
-      {/* Score Input Card */}
-      <section className="card p-4 sm:p-6 space-y-5" aria-labelledby="slot-form-heading">
-        <div className="border-b-2 border-ink pb-3 flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <p className="figure text-xs text-ink-2">
-              Pasukan #{String(activeContingent.display_number).padStart(2, '0')} ({division})
-            </p>
-            <h2 id="slot-form-heading" className="text-lg text-ink">
-              {activeContingent.school_name}
-            </h2>
-            {activeContingent.team_name ? (
-              <p className="text-sm text-ink-2">{activeContingent.team_name}</p>
-            ) : null}
+      {/* Tactile Score Input Card */}
+      <section className="card space-y-5 p-4 sm:p-6" aria-labelledby="slot-form-heading">
+        <div className="arena-hero rounded-[14px] p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <span className="inline-flex items-center rounded-[5px] bg-white/15 px-2.5 py-0.5 text-xs font-bold text-[#FDE68A]">
+                Pasukan #{String(activeContingent.display_number).padStart(2, '0')} ·{' '}
+                {division}
+              </span>
+              <h2
+                id="slot-form-heading"
+                className="mt-1.5 text-xl font-extrabold text-white sm:text-2xl"
+              >
+                {activeContingent.school_name}
+              </h2>
+              {activeContingent.team_name ? (
+                <p className="text-xs text-blue-200">{activeContingent.team_name}</p>
+              ) : null}
+            </div>
+
+            <div className="rounded-[10px] border border-white/20 bg-[#040C1F]/70 px-4 py-2 text-right">
+              <p className="text-xs font-semibold text-blue-200">Total Nilai Slot</p>
+              <p className="figure text-2xl font-extrabold text-white">
+                {liveSlotTotal}
+                {maxPossibleSlotTotal > 0 ? (
+                  <span className="ml-1 text-xs font-semibold text-blue-300">
+                    / {maxPossibleSlotTotal}
+                  </span>
+                ) : null}
+              </p>
+            </div>
           </div>
 
-          <div className="border-2 border-ink bg-paper-2 px-3 py-1.5 text-right">
-            <p className="text-xs text-ink-2">Total Nilai Slot</p>
-            <p className="figure text-xl font-medium text-ink">{liveSlotTotal}</p>
-          </div>
+          {maxPossibleSlotTotal > 0 ? (
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/15">
+              <div
+                className="h-full origin-left rounded-full bg-[#FBBF24] transition-transform duration-200"
+                style={{ transform: `scaleX(${slotTotalRatio})` }}
+              />
+            </div>
+          ) : null}
         </div>
 
         {/* Slot Selector Buttons */}
         <div className="space-y-2">
-          <p className="text-sm font-medium text-ink">Pilih Slot Dewan Juri</p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <p className="text-sm font-bold text-ink">Pilih Slot Dewan Juri</p>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {slotLabels.map((label, idx) => {
               const slotNum = idx + 1;
               const isSelected = selectedSlot === slotNum;
@@ -555,16 +619,22 @@ export function JurySlotForm({
               const slotHasDraft = readLocalDraft(slotDraftKey) !== null;
 
               let badgeLabel = 'Kosong';
-              let badgeTone = 'text-ink-2 bg-paper';
+              let badgeTone = isSelected
+                ? 'bg-white/20 text-white'
+                : 'bg-paper-2 text-muted';
               if (slotHasDraft) {
                 badgeLabel = 'Draft';
-                badgeTone = 'text-accent-ink bg-accent';
+                badgeTone = 'bg-gold-bright text-[#09152E]';
               } else if (srvStatus?.isComplete) {
                 badgeLabel = 'Terisi';
-                badgeTone = 'text-success bg-plate';
+                badgeTone = isSelected
+                  ? 'bg-[#34D399] text-[#09152E]'
+                  : 'bg-accent-soft text-success';
               } else if ((srvStatus?.filledCount ?? 0) > 0) {
                 badgeLabel = 'Sebagian';
-                badgeTone = 'text-ink bg-paper-2';
+                badgeTone = isSelected
+                  ? 'bg-white/25 text-white'
+                  : 'bg-paper-3 text-ink';
               }
 
               return (
@@ -577,14 +647,16 @@ export function JurySlotForm({
                     setSubmitSuccess(null);
                     setSubmitError(null);
                   }}
-                  className={`flex min-h-[52px] flex-col items-start justify-between gap-1 border-2 border-ink px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 active:translate-y-px ${
+                  className={`flex min-h-[56px] flex-col items-start justify-between gap-1.5 rounded-[12px] border px-3.5 py-2.5 text-left transition-colors ${
                     isSelected
-                      ? 'bg-ink text-plate-ink'
-                      : 'bg-paper-2 text-ink hover:bg-paper-3'
+                      ? 'border-accent bg-accent text-accent-ink shadow-sm'
+                      : 'border-rule bg-paper text-ink hover:border-accent hover:bg-paper-2'
                   }`}
                 >
-                  <span className="text-sm font-medium">{label}</span>
-                  <span className={`border border-ink px-1.5 py-0.5 text-xs font-medium ${badgeTone}`}>
+                  <span className="text-sm font-bold">{label}</span>
+                  <span
+                    className={`rounded-[5px] px-2 py-0.5 text-[11px] font-bold ${badgeTone}`}
+                  >
                     {badgeLabel}
                   </span>
                 </button>
@@ -597,17 +669,17 @@ export function JurySlotForm({
         {hasLocalDraft ? (
           <div
             role="status"
-            className="flex flex-wrap items-center justify-between gap-3 border-2 border-ink bg-paper-2 px-3 py-2.5 text-sm"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-gold-bright/60 bg-gold-surface/40 px-3.5 py-2.5 text-sm"
           >
-            <div className="flex items-center gap-2">
-              <FileWarning className="h-4 w-4 shrink-0 text-ink" aria-hidden="true" />
-              <span>Draft belum tersimpan di perangkat ini.</span>
+            <div className="flex items-center gap-2 font-medium text-ink">
+              <FileWarning className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+              <span>Draft belum tersimpan ke server pada perangkat ini.</span>
             </div>
             <button
               type="button"
               onClick={handleDiscardDraft}
               disabled={isSubmitting}
-              className="inline-flex min-h-[44px] items-center gap-1.5 border border-ink bg-plate px-3 py-1.5 text-xs font-medium text-ink hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 disabled:opacity-55 disabled:cursor-not-allowed"
+              className="btn btn--secondary min-h-[40px] px-3 py-1.5 text-xs"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Buang Draft</span>
@@ -616,7 +688,10 @@ export function JurySlotForm({
         ) : null}
 
         {sortedCategories.length === 0 ? (
-          <div role="alert" className="border-2 border-error bg-paper-2 p-4 text-sm text-error">
+          <div
+            role="alert"
+            className="rounded-[12px] border border-error/40 bg-paper-2 p-4 text-sm text-error"
+          >
             Event ini belum memiliki kategori penilaian juri. Tambahkan kategori juri di
             pengaturan event terlebih dahulu.
           </div>
@@ -625,9 +700,9 @@ export function JurySlotForm({
             {submitError ? (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 border-2 border-error bg-paper-2 px-3 py-3 text-sm font-medium text-error"
+                className="flex items-start gap-2.5 rounded-[12px] border border-error/50 bg-paper-2 px-3.5 py-3 text-sm font-medium text-error"
               >
-                <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                 <span>{submitError}</span>
               </div>
             ) : null}
@@ -635,9 +710,9 @@ export function JurySlotForm({
             {submitSuccess ? (
               <div
                 role="status"
-                className="flex items-start gap-2.5 border-2 border-success bg-paper-2 px-3 py-3 text-sm font-medium text-success"
+                className="flex items-start gap-2.5 rounded-[12px] border border-success/50 bg-paper-2 px-3.5 py-3 text-sm font-medium text-success"
               >
-                <CheckCircle2 className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                 <span>{submitSuccess}</span>
               </div>
             ) : null}
@@ -648,17 +723,29 @@ export function JurySlotForm({
                 const errorId = `score-err-${category.id}`;
                 const value = scoreInputs[category.id] ?? '';
                 const err = fieldErrors[category.id];
+                const parsedNum =
+                  value && /^\d+$/.test(value) ? Number.parseInt(value, 10) : null;
+                const rangeSpan = Math.max(1, category.max_score - category.min_score);
+                const barRatio =
+                  parsedNum !== null
+                    ? Math.min(
+                        1,
+                        Math.max(0, (parsedNum - category.min_score) / rangeSpan)
+                      )
+                    : 0;
 
                 return (
                   <div
                     key={category.id}
-                    className="border-2 border-ink bg-paper-2 p-3 space-y-2"
+                    className={`space-y-2.5 rounded-[14px] border bg-paper p-3.5 ${
+                      err ? 'border-error' : 'border-rule'
+                    }`}
                   >
                     <div className="flex items-baseline justify-between gap-2">
-                      <label htmlFor={inputId} className="text-sm font-medium text-ink">
+                      <label htmlFor={inputId} className="text-sm font-bold text-ink">
                         {category.name} (wajib)
                       </label>
-                      <span className="figure text-xs text-ink-2">
+                      <span className="figure rounded-[5px] bg-paper-2 px-2 py-0.5 text-xs font-semibold text-muted">
                         {category.min_score} s.d. {category.max_score}
                       </span>
                     </div>
@@ -676,18 +763,68 @@ export function JurySlotForm({
                       value={value}
                       onChange={(e) => handleScoreChange(category, e.target.value)}
                       placeholder={`${category.min_score} s.d. ${category.max_score}`}
-                      className={`figure min-h-[52px] w-full rounded-none border-2 bg-plate px-3 py-2 text-2xl font-medium text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-55 ${
-                        err ? 'border-error' : 'border-ink'
+                      className={`figure min-h-[52px] w-full rounded-[10px] border bg-plate px-3.5 py-2 text-2xl font-extrabold text-ink placeholder:text-muted focus:border-accent disabled:cursor-not-allowed disabled:opacity-55 ${
+                        err ? 'border-error' : 'border-rule'
                       }`}
                     />
+
+                    {/* Tactile Mobile Quick-Tap Steppers */}
+                    <div className="grid grid-cols-4 gap-1.5">
+                      <button
+                        type="button"
+                        disabled={event.is_jury_locked || isSubmitting}
+                        onClick={() => handleStepScore(category, -5)}
+                        aria-label={`Kurangi 5 poin ${category.name}`}
+                        className="figure inline-flex min-h-[38px] items-center justify-center rounded-[8px] border border-rule bg-plate text-xs font-bold text-ink-2 hover:border-accent hover:bg-paper-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        -5
+                      </button>
+                      <button
+                        type="button"
+                        disabled={event.is_jury_locked || isSubmitting}
+                        onClick={() => handleStepScore(category, -1)}
+                        aria-label={`Kurangi 1 poin ${category.name}`}
+                        className="figure inline-flex min-h-[38px] items-center justify-center gap-0.5 rounded-[8px] border border-rule bg-plate text-xs font-bold text-ink-2 hover:border-accent hover:bg-paper-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Minus className="h-3 w-3" aria-hidden="true" />1
+                      </button>
+                      <button
+                        type="button"
+                        disabled={event.is_jury_locked || isSubmitting}
+                        onClick={() => handleStepScore(category, 1)}
+                        aria-label={`Tambah 1 poin ${category.name}`}
+                        className="figure inline-flex min-h-[38px] items-center justify-center gap-0.5 rounded-[8px] border border-rule bg-plate text-xs font-bold text-ink-2 hover:border-accent hover:bg-paper-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Plus className="h-3 w-3" aria-hidden="true" />1
+                      </button>
+                      <button
+                        type="button"
+                        disabled={event.is_jury_locked || isSubmitting}
+                        onClick={() => handleStepScore(category, 5)}
+                        aria-label={`Tambah 5 poin ${category.name}`}
+                        className="figure inline-flex min-h-[38px] items-center justify-center rounded-[8px] border border-rule bg-plate text-xs font-bold text-ink-2 hover:border-accent hover:bg-paper-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        +5
+                      </button>
+                    </div>
+
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-paper-3">
+                      <div
+                        className={`h-full origin-left rounded-full transition-transform duration-200 ${
+                          err ? 'bg-error' : 'bg-accent'
+                        }`}
+                        style={{ transform: `scaleX(${barRatio})` }}
+                      />
+                    </div>
 
                     <p
                       id={errorId}
                       className={`min-h-[1.25rem] text-xs ${
-                        err ? 'font-medium text-error' : 'text-ink-2'
+                        err ? 'font-semibold text-error' : 'text-muted'
                       }`}
                     >
-                      {err ?? `Nilai tersimpan: ${activeSlotStatus?.categoryScores[category.id] ?? 'Belum diisi'}`}
+                      {err ??
+                        `Nilai tersimpan: ${activeSlotStatus?.categoryScores[category.id] ?? 'Belum diisi'}`}
                     </p>
                   </div>
                 );
@@ -695,7 +832,7 @@ export function JurySlotForm({
             </div>
 
             <div>
-              <label htmlFor="jury-notes" className="block text-sm font-medium text-ink">
+              <label htmlFor="jury-notes" className="block text-sm font-bold text-ink">
                 Catatan dewan juri (opsional)
               </label>
               <textarea
@@ -705,8 +842,8 @@ export function JurySlotForm({
                 disabled={event.is_jury_locked || isSubmitting}
                 value={notesInput}
                 onChange={(e) => handleNotesChange(e.target.value)}
-                placeholder="Catatan teknis penampilan atau pengurangan lapangan"
-                className="mt-1.5 min-h-[84px] w-full resize-y rounded-none border-2 border-ink bg-plate px-3 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-55"
+                placeholder="Catatan teknis penampilan atau evaluasi barisan"
+                className="mt-1.5 min-h-[84px] w-full resize-y rounded-[10px] border border-rule bg-plate px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-accent disabled:cursor-not-allowed disabled:opacity-55"
               />
             </div>
 
@@ -714,7 +851,7 @@ export function JurySlotForm({
               type="submit"
               disabled={event.is_jury_locked || isSubmitting}
               aria-disabled={event.is_jury_locked || isSubmitting}
-              className="btn btn--primary w-full min-h-[48px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-55"
+              className="btn btn--primary min-h-[48px] w-full text-base font-bold"
             >
               {event.is_jury_locked ? (
                 <Lock className="h-4 w-4" aria-hidden="true" />
@@ -725,7 +862,7 @@ export function JurySlotForm({
                 {event.is_jury_locked
                   ? 'Penilaian Dikunci'
                   : isSubmitting
-                    ? 'Menyimpan…'
+                    ? 'Menyimpan...'
                     : `Simpan Nilai ${slotLabels[selectedSlot - 1]}`}
               </span>
             </button>
@@ -741,19 +878,22 @@ export function JurySlotForm({
           e.preventDefault();
           setConflict(null);
         }}
-        className="m-auto w-[min(92vw,34rem)] border-[3px] border-ink bg-plate p-0 text-ink shadow-[6px_6px_0_var(--color-ink)] backdrop:bg-ink/60"
+        className="m-auto w-[min(92vw,34rem)] rounded-[16px] border border-rule bg-plate p-0 text-ink shadow-2xl backdrop:bg-[#040A18]/75"
       >
         {conflict ? (
-          <div className="p-5 space-y-4">
-            <div className="flex items-start justify-between gap-3 border-b-2 border-ink pb-3">
+          <div className="space-y-4 p-5">
+            <div className="flex items-start justify-between gap-3 border-b border-rule pb-3">
               <div className="flex items-start gap-2.5">
-                <AlertTriangle className="h-5 w-5 shrink-0 text-error mt-0.5" aria-hidden="true" />
+                <AlertTriangle
+                  className="mt-0.5 h-5 w-5 shrink-0 text-error"
+                  aria-hidden="true"
+                />
                 <div>
-                  <h3 id="conflict-modal-title" className="text-lg text-ink">
+                  <h3 id="conflict-modal-title" className="text-lg font-extrabold text-ink">
                     Konflik Nilai Perangkat Lain
                   </h3>
                   <p className="text-sm text-ink-2">
-                    Slot ini baru saja diisi/diubah oleh perangkat lain sebelum Anda
+                    Slot ini baru saja diisi atau diubah oleh perangkat lain sebelum Anda
                     menyimpan.
                   </p>
                 </div>
@@ -762,29 +902,29 @@ export function JurySlotForm({
                 type="button"
                 aria-label="Tutup dialog konflik"
                 onClick={() => setConflict(null)}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border-2 border-ink bg-paper-2 text-ink hover:bg-paper-3 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] border border-rule bg-paper-2 text-ink hover:bg-paper-3"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-sm">
-              <div className="border-2 border-ink bg-paper-2 p-3">
-                <p className="text-xs text-ink-2">Total di Server</p>
-                <p className="figure text-xl font-medium text-ink">
+              <div className="rounded-[10px] border border-rule bg-paper-2 p-3">
+                <p className="text-xs font-medium text-muted">Total di Server</p>
+                <p className="figure text-xl font-extrabold text-ink">
                   {conflict.currentTotalScore}
                 </p>
               </div>
-              <div className="border-2 border-ink bg-paper-2 p-3">
-                <p className="text-xs text-ink-2">Total Input Anda</p>
-                <p className="figure text-xl font-medium text-ink">
+              <div className="rounded-[10px] border border-accent/40 bg-accent-soft/60 p-3">
+                <p className="text-xs font-medium text-accent">Total Input Anda</p>
+                <p className="figure text-xl font-extrabold text-ink">
                   {conflict.pendingTotalScore}
                 </p>
               </div>
             </div>
 
-            <div className="border-2 border-ink bg-paper p-3 space-y-2">
-              <p className="text-xs font-medium text-ink-2">
+            <div className="space-y-2 rounded-[10px] border border-rule bg-paper p-3">
+              <p className="text-xs font-bold text-muted">
                 Perbandingan Nilai per Kategori
               </p>
               <div className="space-y-1.5 text-sm">
@@ -793,7 +933,7 @@ export function JurySlotForm({
                     key={cat.id}
                     className="flex items-center justify-between gap-2 border-b border-rule pb-1 last:border-b-0 last:pb-0"
                   >
-                    <span className="truncate">{cat.name}</span>
+                    <span className="truncate font-medium">{cat.name}</span>
                     <span className="figure shrink-0 text-xs text-ink-2">
                       Server: {conflict.currentScores[cat.id] ?? '-'} / Anda:{' '}
                       {conflict.pendingNumericScores[cat.id]}
@@ -808,7 +948,7 @@ export function JurySlotForm({
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => setConflict(null)}
-                className="btn btn--secondary min-h-[44px] px-4 normal-case focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                className="btn btn--secondary px-4"
               >
                 Pertahankan Draft
               </button>
@@ -825,7 +965,7 @@ export function JurySlotForm({
                   setResetCounter((c) => c + 1);
                   onScoreSaved();
                 }}
-                className="btn btn--secondary min-h-[44px] px-4 normal-case focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                className="btn btn--secondary px-4"
               >
                 Gunakan Nilai Server
               </button>
@@ -833,15 +973,15 @@ export function JurySlotForm({
                 type="button"
                 disabled={isSubmitting}
                 onClick={() =>
-                  submitScores(
+                  void submitScores(
                     conflict.pendingNumericScores,
                     conflict.pendingNotes,
                     true
                   )
                 }
-                className="btn btn--primary min-h-[44px] px-4 focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                className="btn btn--primary px-4"
               >
-                {isSubmitting ? 'Menimpa…' : 'Timpa dengan Nilai Saya'}
+                {isSubmitting ? 'Menimpa...' : 'Timpa dengan Nilai Saya'}
               </button>
             </div>
           </div>
